@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CommonsFolio — Wikimedia Commons Portfolio &amp; Topic Explorer</title>
+  <meta name="description" content="Explore any Wikimedia Commons contributor's uploads in seconds: clean topic category breakdown, year timeline, cross-wiki usage impact, instant search, and MediaWiki gallery/table exports.">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <style>
+    :root {
+      --wm-blue: #3366cc;
+      --wm-green: #00af89;
+      --wm-red: #990000;
+      --surface-bg: #f4f7fb;
+      --card-bg: #ffffff;
+      --border-col: #dce4ef;
+      --muted-col: #64748b;
+    }
+    [data-bs-theme="dark"] {
+      --surface-bg: #0b1322;
+      --card-bg: #111c30;
+      --border-col: #223452;
+      --muted-col: #94a3b8;
+    }
+    body {
+      background: var(--surface-bg);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    main { flex: 1; }
+    .top-bar {
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border-col);
+    }
+    .wm-stripe { height: 3px; display: flex; }
+    .wm-stripe > div:nth-child(1) { flex: 1; background: #990000; }
+    .wm-stripe > div:nth-child(2) { flex: 1; background: #00af89; }
+    .wm-stripe > div:nth-child(3) { flex: 1; background: #3366cc; }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #3366cc 0%, #00af89 100%);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      box-shadow: 0 3px 10px rgba(51, 102, 204, 0.25);
+    }
+    .panel-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-col);
+      border-radius: 14px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .stat-tile {
+      background: var(--card-bg);
+      border: 1px solid var(--border-col);
+      border-radius: 12px;
+      padding: 10px 14px;
+      transition: border-color 0.14s ease, transform 0.14s ease;
+    }
+    .stat-tile.clickable:hover {
+      border-color: var(--wm-blue);
+      transform: translateY(-1px);
+      cursor: pointer;
+    }
+    .stat-tile .stat-val {
+      font-size: 1.25rem;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+    .stat-tile .stat-lbl {
+      font-size: 0.74rem;
+      color: var(--muted-col);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 14px;
+    }
+    .photo-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-col);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .photo-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.1);
+    }
+    .thumb-wrap {
+      height: 164px;
+      background: #0f172a;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .assess-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      z-index: 2;
+      font-size: 0.68rem;
+    }
+    .usage-badge {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 2;
+      font-size: 0.68rem;
+    }
+    .res-badge {
+      position: absolute;
+      bottom: 6px;
+      right: 6px;
+      background: rgba(15, 23, 42, 0.8);
+      color: #f8fafc;
+      font-size: 0.68rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .cat-chip-btn {
+      font-size: 0.75rem;
+      border-radius: 999px;
+      padding: 3px 10px;
+      border: 1px solid var(--border-col);
+      background: var(--card-bg);
+      color: #1e293b;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    [data-bs-theme="dark"] .cat-chip-btn {
+      background: #17253d;
+      border-color: #2c4166;
+      color: #e2e8f0;
+    }
+    .cat-chip-btn:hover {
+      border-color: var(--wm-blue);
+    }
+    .cat-chip-btn.active {
+      background: #3366cc;
+      color: #ffffff;
+      border-color: #3366cc;
+      font-weight: 600;
+    }
+    .analytics-row {
+      cursor: pointer;
+      border-radius: 8px;
+      padding: 5px 8px;
+      transition: background 0.12s ease;
+    }
+    .analytics-row:hover {
+      background: rgba(51, 102, 204, 0.08);
+    }
+    .analytics-row.active {
+      background: rgba(51, 102, 204, 0.16);
+      font-weight: 600;
+    }
+    .share-bar-bg {
+      height: 6px;
+      background: var(--border-col);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .share-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #3366cc, #00af89);
+      border-radius: 999px;
+    }
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    mark.hl {
+      background: #fef08a;
+      color: #0f172a;
+      padding: 0 2px;
+      border-radius: 3px;
+    }
+    /* Compact Meta-Wiki Footer */
+    footer.wm-footer {
+      position: relative;
+      background: linear-gradient(180deg, #eef4fc 0%, #f8fafc 100%);
+      padding: 16px 0 18px;
+      color: #475569;
+      font-size: 0.82rem;
+    }
+    [data-bs-theme="dark"] footer.wm-footer {
+      background: linear-gradient(180deg, #0b1628 0%, #070e1c 100%);
+      color: #94a3b8;
+    }
+    footer.wm-footer::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #990000 0%, #990000 33.3%, #00af89 33.3%, #00af89 66.6%, #3366cc 66.6%, #3366cc 100%);
+    }
+    .wm-footer-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      background: var(--card-bg);
+      border: 1px solid var(--border-col);
+      border-left: 3px solid #3366cc;
+      border-radius: 999px;
+      padding: 4px 14px;
+      font-size: 0.78rem;
+    }
+    .wm-footer-pill a {
+      color: #3366cc;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    [data-bs-theme="dark"] .wm-footer-pill a { color: #60a5fa; }
+    .wm-badge-mit {
+      display: inline-block;
+      background: #e6f7f2;
+      color: #0f766e;
+      border: 1px solid #99e2d0;
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    [data-bs-theme="dark"] .wm-badge-mit {
+      background: #0d2b2a;
+      color: #34d399;
+      border-color: #115e59;
+    }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="container py-3 d-flex justify-content-between align-items-center flex-wrap gap-2" style="max-width: 1280px;">
+      <div class="d-flex align-items-center gap-2">
+        <div class="brand-icon" aria-hidden="true"><i class="bi bi-images"></i></div>
+        <div>
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <h4 class="mb-0 fw-bold">CommonsFolio</h4>
+            <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">Toolforge-Ready</span>
+          </div>
+          <small class="text-muted">Contributor Photo Portfolio &bull; Topic &amp; Year Breakdown &bull; Wikipedia Impact</small>
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <button type="button" id="themeToggleBtn" class="btn btn-sm btn-outline-secondary" onclick="toggleTheme()">
+          <i class="bi bi-moon-stars me-1"></i>Dark
+        </button>
+        <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary">Wikimedia Commons</a>
+      </div>
+    </div>
+    <div class="wm-stripe"><div></div><div></div><div></div></div>
+  </header>
+
+  <main class="container my-4" style="max-width: 1280px;">
+    <!-- Username Lookup Panel -->
+    <section class="panel-card p-3 p-md-4 mb-3">
+      <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+          <label for="usernameInput" class="form-label small fw-bold mb-1">Wikimedia Commons Username</label>
+          <div class="input-group">
+            <span class="input-group-text">User:</span>
+            <input type="text" id="usernameInput" class="form-control" placeholder="e.g. Gkm563 or Suyash.dwivedi" onkeydown="if (event.key === 'Enter') startExplore()">
+          </div>
+        </div>
+        <div class="col-md-3">
+          <label for="perPageSelect" class="form-label small fw-bold mb-1">Photos Per Page</label>
+          <select id="perPageSelect" class="form-select" onchange="onPerPageChange()">
+            <option value="50">50 per page</option>
+            <option value="100">100 per page</option>
+            <option value="200" selected>200 per page (Fast)</option>
+            <option value="500">500 per page (Max safe)</option>
+          </select>
+        </div>
+        <div class="col-md-4 d-flex gap-2">
+          <button type="button" id="fetchBtn" class="btn btn-primary fw-semibold flex-grow-1" onclick="startExplore()">
+            <i class="bi bi-search me-1"></i>Explore Portfolio
+          </button>
+          <button type="button" id="pauseFetchBtn" class="btn btn-outline-danger d-none fw-semibold" onclick="togglePauseFetch()">
+            <i class="bi bi-pause-circle me-1"></i>Pause
+          </button>
+        </div>
+      </div>
+
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-2 pt-2 border-top small">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <span class="text-muted">Try example:</span>
+          <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="quickUser('Gkm563')">User:Gkm563</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="quickUser('Suyash.dwivedi')">User:Suyash.dwivedi</button>
+        </div>
+        <div id="fetchProgressText" class="text-muted fw-semibold"></div>
+      </div>
+
+      <div id="fetchProgressBarWrap" class="progress mt-2 d-none" style="height: 5px;">
+        <div id="fetchProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" style="width: 100%;"></div>
+      </div>
+
+      <div id="errorAlert" class="alert alert-danger py-2 px-3 small mt-3 mb-0 d-none"></div>
+    </section>
+
+    <!-- Workspace -->
+    <section id="workspaceSection" class="d-none">
+      <!-- Contributor Profile & 4 Clean Stat Cards -->
+      <div class="panel-card p-3 mb-3">
+        <div id="userProfileLine" class="small mb-3 pb-2 border-bottom"></div>
+        <div class="row g-2">
+          <div class="col-6 col-md-3">
+            <div class="stat-tile clickable" onclick="resetAllFilters()" title="Reset filters to view all loaded uploads">
+              <div class="stat-lbl">Total Loaded</div>
+              <div class="stat-val text-primary" id="statTotalLoaded">0</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="stat-tile">
+              <div class="stat-lbl">Matching Filter</div>
+              <div class="stat-val text-success" id="statMatching">0</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="stat-tile clickable" onclick="toggleAnalyticsDrawer()" title="Open complete topic &amp; year breakdown">
+              <div class="stat-lbl">Topic Categories</div>
+              <div class="stat-val" id="statCategories">0</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="stat-tile clickable" onclick="setCurationFilter('assessed')" title="Filter Featured / Quality / Valued images">
+              <div class="stat-lbl">Assessed (FI / QI / VI)</div>
+              <div class="stat-val text-warning-emphasis" id="statAssessed">0</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search, Filters, Wiki Impact & Exports -->
+      <div class="panel-card p-3 mb-3">
+        <div class="row g-2 align-items-center mb-2">
+          <div class="col-lg-4">
+            <div class="input-group input-group-sm">
+              <span class="input-group-text"><i class="bi bi-search text-primary"></i></span>
+              <input type="text" id="keywordInput" class="form-control" placeholder="Search Title, Categories or Description..." oninput="onFilterInput()">
+              <button type="button" class="btn btn-outline-secondary" title="Clear all filters" onclick="resetAllFilters()">&times;</button>
+            </div>
+          </div>
+
+          <div class="col-6 col-lg-2">
+            <select id="yearFilterSelect" class="form-select form-select-sm" onchange="applyFiltersAndRender(true)">
+              <option value="">Year: All</option>
+            </select>
+          </div>
+
+          <div class="col-6 col-lg-2">
+            <select id="curationFilterSelect" class="form-select form-select-sm" onchange="applyFiltersAndRender(true)">
+              <option value="">Filter: All Files</option>
+              <option value="assessed">Quality / Featured / Valued</option>
+              <option value="nocat">Missing Topic Category</option>
+              <option value="nodesc">Missing Description</option>
+              <option value="used">Used on Wikipedia (after check)</option>
+            </select>
+          </div>
+
+          <div class="col-6 col-lg-2">
+            <select id="sortSelect" class="form-select form-select-sm" onchange="applyFiltersAndRender(true)">
+              <option value="newest" selected>Sort: Newest</option>
+              <option value="oldest">Sort: Oldest</option>
+              <option value="resolution">Sort: Highest Res</option>
+              <option value="title">Sort: Title A → Z</option>
+              <option value="usage">Sort: Most Wiki Uses</option>
+            </select>
+          </div>
+
+          <div class="col-6 col-lg-2">
+            <div class="btn-group btn-group-sm w-100" role="group">
+              <button type="button" id="viewGridBtn" class="btn btn-primary" onclick="setViewMode('grid')"><i class="bi bi-grid-3x3-gap me-1"></i>Grid</button>
+              <button type="button" id="viewTableBtn" class="btn btn-outline-primary" onclick="setViewMode('table')"><i class="bi bi-list-ul me-1"></i>Table</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Topic Chips + Action Buttons -->
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pt-2 border-top small">
+          <div id="topCategoriesBar" class="d-flex flex-wrap gap-1 align-items-center"></div>
+
+          <div class="d-flex flex-wrap gap-1">
+            <button type="button" id="analyticsToggleBtn" class="btn btn-sm btn-outline-primary fw-semibold" onclick="toggleAnalyticsDrawer()">
+              <i class="bi bi-bar-chart-line me-1"></i>Topics &amp; Years
+            </button>
+            <button type="button" id="checkUsageBtn" class="btn btn-sm btn-outline-info fw-semibold" onclick="checkVisibleWikiImpact()" title="Check which filtered photos are used on Wikipedia / sister projects">
+              <i class="bi bi-globe2 me-1"></i>Check Wiki Impact
+            </button>
+            <button type="button" id="copyGalleryBtn" class="btn btn-sm btn-outline-success fw-semibold" onclick="copyFilteredGallery()">
+              <i class="bi bi-clipboard me-1"></i>Gallery
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary fw-semibold" onclick="exportCsv()">CSV</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary fw-semibold" onclick="exportJson()">JSON</button>
+          </div>
+        </div>
+
+        <!-- Collapsible Topic & Year Analytics Panel -->
+        <div id="analyticsDrawer" class="mt-3 pt-3 border-top d-none">
+          <div class="row g-3">
+            <div class="col-lg-7">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                <span class="fw-bold small"><i class="bi bi-tags-fill text-primary me-1"></i>Complete Topic / Event Breakdown</span>
+                <div class="d-flex gap-2 align-items-center">
+                  <input type="text" id="topicTableFilter" class="form-control form-control-sm" style="width: 170px;" placeholder="Filter topic..." oninput="renderAnalyticsDrawer()">
+                  <button type="button" id="copyWikiTableBtn" class="btn btn-sm btn-outline-success py-0 px-2" onclick="copyTopicWikiTable()">
+                    <i class="bi bi-table me-1"></i>Copy Wiki Table
+                  </button>
+                </div>
+              </div>
+              <div id="topicBreakdownList" class="border rounded p-2" style="max-height: 240px; overflow-y: auto;"></div>
+            </div>
+            <div class="col-lg-5">
+              <div class="fw-bold small mb-2"><i class="bi bi-calendar-range-fill text-success me-1"></i>Uploads by Year</div>
+              <div id="yearBreakdownList" class="border rounded p-2" style="max-height: 240px; overflow-y: auto;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Pagination Bar -->
+      <div id="topPagerBar" class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 small"></div>
+
+      <!-- Photos Output -->
+      <div id="resultsContainer"></div>
+
+      <!-- Bottom Pagination Bar -->
+      <div id="bottomPagerBar" class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3 small"></div>
+    </section>
+  </main>
+
+  <!-- Compact Meta-Wiki Styled Footer -->
+  <footer class="wm-footer text-center mt-4">
+    <div class="container" style="max-width: 1280px;">
+      <div class="d-flex justify-content-center align-items-center gap-2 mb-2 flex-wrap">
+        <div class="wm-footer-pill" title="CommonsFolio on Wikimedia Toolforge">
+          <a href="https://toolcounter.toolforge.org/dashboard.php?tool=commonsfolio" target="_blank" rel="noopener noreferrer">Toolcounter</a>
+          <span>Views: <strong id="tc-views">&mdash;</strong></span>
+          <span>&bull; Unique: <strong id="tc-sessions">&mdash;</strong></span>
+          <span class="opacity-50">|</span>
+          <a href="https://gitlab.wikimedia.org/toolforge-repos/commonsfolio" target="_blank" rel="noopener noreferrer">GitLab</a>
+          <span>&middot;</span>
+          <a href="https://commons.wikimedia.org/wiki/Special:ListFiles" target="_blank" rel="noopener noreferrer">Commons</a>
+          <span>&middot;</span>
+          <a href="https://meta.wikimedia.org/wiki/User_talk:Gkm563" target="_blank" rel="noopener noreferrer">Feedback</a>
+        </div>
+      </div>
+      <div class="mb-0">
+        <strong>CommonsFolio</strong> &middot; Built by
+        <a href="https://meta.wikimedia.org/wiki/User:Gkm563" target="_blank" rel="noopener noreferrer" class="fw-semibold text-decoration-none">Gautam Kumar Maurya</a>
+        &middot; Powered by Wikimedia Commons API
+        <span class="wm-badge-mit ms-1">MIT</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Photo Detail Lightbox Modal -->
+  <div class="modal fade" id="photoDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header py-2">
+          <h6 class="modal-title fw-bold text-truncate" id="modalTitle"></h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="text-center bg-dark rounded mb-3 p-2">
+            <img id="modalImage" src="" alt="" class="img-fluid rounded" style="max-height: 420px;">
+          </div>
+          <div id="modalMetaBody" class="small"></div>
+        </div>
+        <div class="modal-footer py-2">
+          <a id="modalCommonsLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary">
+            <i class="bi bi-box-arrow-up-right me-1"></i>Open on Wikimedia Commons
+          </a>
+          <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://toolcounter.toolforge.org/embed.js.php?tool=commonsfolio&page=index" defer></script>
+  <script>
+    const FALLBACK_SVG = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="100%" height="100%" fill="#1e293b"/><text x="50%" y="50%" fill="#94a3b8" font-family="sans-serif" font-size="14" dominant-baseline="middle" text-anchor="middle">Preview Unavailable</text></svg>');
+
+    let allItems = [];
+    let filteredItems = [];
+    let currentUser = null;
+    let activeCategoryFilter = '';
+    let currentPage = 1;
+    let viewMode = 'grid';
+    let fetchPaused = false;
+    let fetchAbortToken = 0;
+    let activeAbortCtrl = null;
+    let isFetching = false;
+    let nextContinueCursor = '';
+    let filterTimer = null;
+    let cachedTopicCounts = [];
+    let cachedYearCounts = [];
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function safeHref(url) {
+      if (!url || typeof url !== 'string') return '#';
+      try {
+        const u = new URL(url);
+        return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : '#';
+      } catch (e) {
+        return '#';
+      }
+    }
+
+    function highlightText(raw, tokens) {
+      const safe = escapeHtml(raw || '');
+      if (!tokens.length) return safe;
+      let out = safe;
+      for (const tok of tokens) {
+        if (tok.length < 2) continue;
+        const escTok = tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        out = out.replace(new RegExp(`(${escTok})`, 'gi'), '<mark class="hl">$1</mark>');
+      }
+      return out;
+    }
+
+    function applyTheme(theme) {
+      const val = theme === 'dark' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-bs-theme', val);
+      try { localStorage.setItem('commonsfolio_theme', val); } catch (e) {}
+      const btn = document.getElementById('themeToggleBtn');
+      if (btn) {
+        btn.innerHTML = val === 'dark'
+          ? '<i class="bi bi-sun me-1"></i>Light'
+          : '<i class="bi bi-moon-stars me-1"></i>Dark';
+      }
+    }
+
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute('data-bs-theme');
+      applyTheme(cur === 'dark' ? 'light' : 'dark');
+    }
+
+    function syncUrlParams() {
+      try {
+        const params = new URLSearchParams();
+        const u = currentUser?.username || document.getElementById('usernameInput')?.value.trim();
+        if (u) params.set('user', u);
+        if (activeCategoryFilter) params.set('cat', activeCategoryFilter);
+        const q = document.getElementById('keywordInput')?.value.trim();
+        if (q) params.set('q', q);
+        const qs = params.toString();
+        const target = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+        window.history.replaceState(null, '', target);
+      } catch (e) {}
+    }
+
+    function quickUser(name) {
+      document.getElementById('usernameInput').value = name;
+      startExplore();
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('errorAlert');
+      if (!el) return;
+      if (!msg) {
+        el.classList.add('d-none');
+        el.textContent = '';
+      } else {
+        el.textContent = msg;
+        el.classList.remove('d-none');
+      }
+    }
+
+    async function startExplore(keepInitialFilters = false) {
+      const rawUser = document.getElementById('usernameInput').value.trim();
+      if (!rawUser) {
+        showError('Please enter a Wikimedia Commons username (for example: Gkm563).');
+        return;
+      }
+
+      showError('');
+      fetchAbortToken++;
+      const myToken = fetchAbortToken;
+      if (activeAbortCtrl) {
+        try { activeAbortCtrl.abort(); } catch (e) {}
+      }
+      activeAbortCtrl = new AbortController();
+
+      fetchPaused = false;
+      isFetching = true;
+      allItems = [];
+      filteredItems = [];
+      if (!keepInitialFilters) {
+        activeCategoryFilter = '';
+        document.getElementById('keywordInput').value = '';
+        document.getElementById('yearFilterSelect').value = '';
+        document.getElementById('curationFilterSelect').value = '';
+      }
+      nextContinueCursor = '';
+      currentPage = 1;
+
+      const fetchBtn = document.getElementById('fetchBtn');
+      const pauseBtn = document.getElementById('pauseFetchBtn');
+      const progEl = document.getElementById('fetchProgressText');
+      const progWrap = document.getElementById('fetchProgressBarWrap');
+      fetchBtn.disabled = true;
+      fetchBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Loading...';
+      pauseBtn.classList.remove('d-none', 'btn-outline-success');
+      pauseBtn.classList.add('btn-outline-danger');
+      pauseBtn.innerHTML = '<i class="bi bi-pause-circle me-1"></i>Pause';
+      progWrap.classList.remove('d-none');
+      progEl.innerHTML = '<span class="spinner-border spinner-border-sm me-1 text-primary"></span>Looking up user on Commons...';
+
+      try {
+        const uRes = await fetch(`/api/user-info?user=${encodeURIComponent(rawUser)}`, { signal: activeAbortCtrl.signal });
+        const uData = await uRes.json();
+        if (!uRes.ok || !uData.success) {
+          throw new Error(uData.error || 'User lookup failed.');
+        }
+        if (myToken !== fetchAbortToken) return;
+
+        currentUser = uData.user;
+        document.getElementById('usernameInput').value = currentUser.username;
+        document.getElementById('workspaceSection').classList.remove('d-none');
+        renderUserProfile(currentUser);
+        syncUrlParams();
+
+        await loadChunksLoop(currentUser.username, myToken);
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        showError(err?.message || 'Unexpected error while contacting Wikimedia Commons.');
+        progEl.textContent = '';
+        progWrap.classList.add('d-none');
+      } finally {
+        if (myToken === fetchAbortToken) {
+          isFetching = false;
+          fetchBtn.disabled = false;
+          fetchBtn.innerHTML = '<i class="bi bi-search me-1"></i>Explore Portfolio';
+          if (!nextContinueCursor) {
+            pauseBtn.classList.add('d-none');
+            progWrap.classList.add('d-none');
+          }
+        }
+      }
+    }
+
+    async function loadChunksLoop(username, myToken) {
+      const progEl = document.getElementById('fetchProgressText');
+      const pauseBtn = document.getElementById('pauseFetchBtn');
+      const progWrap = document.getElementById('fetchProgressBarWrap');
+      const seenIds = new Set(allItems.map(x => x.pageid));
+
+      while (myToken === fetchAbortToken && !fetchPaused) {
+        progEl.innerHTML = `<span class="spinner-border spinner-border-sm me-1 text-primary"></span>Fetching uploads... (${allItems.length} loaded so far)`;
+        const url = `/api/user-uploads?user=${encodeURIComponent(username)}&limit=200&continue=${encodeURIComponent(nextContinueCursor)}`;
+        const res = await fetch(url, { signal: activeAbortCtrl ? activeAbortCtrl.signal : undefined });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || 'Failed to fetch uploads.');
+        }
+        if (myToken !== fetchAbortToken) return;
+
+        for (const item of (data.items || [])) {
+          if (!seenIds.has(item.pageid)) {
+            seenIds.add(item.pageid);
+            allItems.push(item);
+          }
+        }
+        nextContinueCursor = data.next_continue || '';
+
+        rebuildAnalyticsState();
+        applyFiltersAndRender(false);
+
+        if (!nextContinueCursor) {
+          progEl.innerHTML = `<span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>All ${allItems.length} uploaded file(s) loaded!</span>`;
+          pauseBtn.classList.add('d-none');
+          progWrap.classList.add('d-none');
+          break;
+        }
+      }
+
+      if (fetchPaused && nextContinueCursor) {
+        progWrap.classList.add('d-none');
+        progEl.innerHTML = `<span class="text-warning-emphasis"><i class="bi bi-pause-circle-fill me-1"></i>Paused at ${allItems.length} files (click Resume to load more).</span>`;
+      }
+    }
+
+    async function togglePauseFetch() {
+      const pauseBtn = document.getElementById('pauseFetchBtn');
+      if (!fetchPaused && isFetching) {
+        fetchPaused = true;
+        pauseBtn.innerHTML = '<i class="bi bi-play-circle me-1"></i>Resume';
+        pauseBtn.classList.remove('btn-outline-danger');
+        pauseBtn.classList.add('btn-outline-success');
+      } else if (nextContinueCursor && currentUser) {
+        fetchPaused = false;
+        isFetching = true;
+        activeAbortCtrl = new AbortController();
+        document.getElementById('fetchProgressBarWrap').classList.remove('d-none');
+        pauseBtn.innerHTML = '<i class="bi bi-pause-circle me-1"></i>Pause';
+        pauseBtn.classList.remove('btn-outline-success');
+        pauseBtn.classList.add('btn-outline-danger');
+        const myToken = fetchAbortToken;
+        try {
+          await loadChunksLoop(currentUser.username, myToken);
+        } catch (err) {
+          if (err && err.name !== 'AbortError') showError(err.message);
+        } finally {
+          isFetching = false;
+        }
+      }
+    }
+
+    function renderUserProfile(u) {
+      const groupsStr = (u.groups || []).length ? ` &bull; Groups: <strong>${escapeHtml(u.groups.join(', '))}</strong>` : '';
+      document.getElementById('userProfileLine').innerHTML = `
+        <i class="bi bi-person-badge-fill text-primary me-1"></i>
+        <a href="${safeHref(u.user_page_url)}" target="_blank" rel="noopener noreferrer" class="fw-bold text-decoration-none">User:${escapeHtml(u.username)}</a>
+        &bull; Global Commons Edits: <strong>${escapeHtml(String(u.editcount || 0))}</strong>
+        ${u.registration ? `&bull; Joined: <strong>${escapeHtml(u.registration)}</strong>` : ''}
+        ${groupsStr}
+        &bull; <a href="${safeHref(u.list_files_url)}" target="_blank" rel="noopener noreferrer" class="text-decoration-none">Special:ListFiles <i class="bi bi-box-arrow-up-right"></i></a>
+      `;
+    }
+
+    function rebuildAnalyticsState() {
+      const catCounts = new Map();
+      const yearCounts = new Map();
+      let assessedTotal = 0;
+
+      for (const item of allItems) {
+        for (const cat of (item.topic_categories || [])) {
+          catCounts.set(cat, (catCounts.get(cat) || 0) + 1);
+        }
+        const yr = item.upload_year || (item.upload_date || '').slice(0, 4);
+        if (yr) {
+          yearCounts.set(yr, (yearCounts.get(yr) || 0) + 1);
+        }
+        if ((item.assessments || []).length > 0) {
+          assessedTotal++;
+        }
+      }
+
+      cachedTopicCounts = Array.from(catCounts.entries()).sort((a, b) => b[1] - a[1]);
+      cachedYearCounts = Array.from(yearCounts.entries()).sort((a, b) => b[0].localeCompare(a[0]));
+
+      document.getElementById('statTotalLoaded').textContent = allItems.length.toLocaleString();
+      document.getElementById('statCategories').textContent = cachedTopicCounts.length.toLocaleString();
+      document.getElementById('statAssessed').textContent = assessedTotal.toLocaleString();
+
+      // Update Year Filter Dropdown preserving active selection
+      const yearSel = document.getElementById('yearFilterSelect');
+      const prevYear = yearSel.value;
+      yearSel.innerHTML = '<option value="">Year: All</option>' + cachedYearCounts.map(([yr, cnt]) =>
+        `<option value="${escapeHtml(yr)}">${escapeHtml(yr)} (${cnt})</option>`
+      ).join('');
+      if (prevYear && yearCounts.has(prevYear)) yearSel.value = prevYear;
+
+      // Top Topic Chips
+      const bar = document.getElementById('topCategoriesBar');
+      if (!cachedTopicCounts.length) {
+        bar.innerHTML = '<span class="text-muted">No topic categories detected yet.</span>';
+      } else {
+        const allBtn = `<button type="button" class="cat-chip-btn ${activeCategoryFilter === '' ? 'active' : ''}" data-cat="" onclick="toggleCategoryFilter(this.dataset.cat)">All (${allItems.length})</button>`;
+        const chips = cachedTopicCounts.slice(0, 12).map(([cat, cnt]) => {
+          const isAct = activeCategoryFilter.toLowerCase() === cat.toLowerCase();
+          return `<button type="button" class="cat-chip-btn ${isAct ? 'active' : ''}" data-cat="${escapeHtml(cat)}" onclick="toggleCategoryFilter(this.dataset.cat)">${escapeHtml(cat)} (${cnt})</button>`;
+        });
+        bar.innerHTML = '<span class="text-muted fw-semibold me-1">Topics:</span>' + allBtn + chips.join('');
+      }
+
+      if (!document.getElementById('analyticsDrawer').classList.contains('d-none')) {
+        renderAnalyticsDrawer();
+      }
+    }
+
+    function toggleAnalyticsDrawer() {
+      const drawer = document.getElementById('analyticsDrawer');
+      const btn = document.getElementById('analyticsToggleBtn');
+      const opening = drawer.classList.contains('d-none');
+      drawer.classList.toggle('d-none', !opening);
+      btn.classList.toggle('active', opening);
+      if (opening) renderAnalyticsDrawer();
+    }
+
+    function renderAnalyticsDrawer() {
+      const total = Math.max(1, allItems.length);
+      const q = (document.getElementById('topicTableFilter')?.value || '').trim().toLowerCase();
+      const rows = q
+        ? cachedTopicCounts.filter(([cat]) => cat.toLowerCase().includes(q))
+        : cachedTopicCounts;
+
+      const topicBox = document.getElementById('topicBreakdownList');
+      if (!rows.length) {
+        topicBox.innerHTML = '<div class="text-muted small p-2">No topic categories match this filter.</div>';
+      } else {
+        const maxCat = Math.max(1, rows[0][1]);
+        topicBox.innerHTML = rows.slice(0, 150).map(([cat, cnt]) => {
+          const pct = ((cnt / total) * 100).toFixed(1);
+          const barW = Math.max(4, Math.round((cnt / maxCat) * 100));
+          const isAct = activeCategoryFilter.toLowerCase() === cat.toLowerCase();
+          return `
+            <div class="analytics-row d-flex align-items-center justify-content-between gap-2 small ${isAct ? 'active' : ''}" data-cat="${escapeHtml(cat)}" onclick="toggleCategoryFilter(this.dataset.cat)">
+              <div class="text-truncate" style="flex: 1;" title="${escapeHtml(cat)}">${escapeHtml(cat)}</div>
+              <div style="width: 90px;"><div class="share-bar-bg"><div class="share-bar-fill" style="width: ${barW}%;"></div></div></div>
+              <div class="text-end" style="width: 82px;"><strong>${cnt}</strong> <span class="text-muted">(${pct}%)</span></div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const yearBox = document.getElementById('yearBreakdownList');
+      if (!cachedYearCounts.length) {
+        yearBox.innerHTML = '<div class="text-muted small p-2">No year data available.</div>';
+      } else {
+        const maxYr = Math.max(1, ...cachedYearCounts.map(x => x[1]));
+        const curYr = document.getElementById('yearFilterSelect').value;
+        yearBox.innerHTML = cachedYearCounts.map(([yr, cnt]) => {
+          const pct = ((cnt / total) * 100).toFixed(1);
+          const barW = Math.max(4, Math.round((cnt / maxYr) * 100));
+          const isAct = curYr === yr;
+          return `
+            <div class="analytics-row d-flex align-items-center justify-content-between gap-2 small ${isAct ? 'active' : ''}" onclick="toggleYearFilter('${escapeHtml(yr)}')">
+              <div style="width: 52px;"><i class="bi bi-calendar3 text-muted me-1"></i>${escapeHtml(yr)}</div>
+              <div style="flex: 1;"><div class="share-bar-bg"><div class="share-bar-fill" style="width: ${barW}%;"></div></div></div>
+              <div class="text-end" style="width: 82px;"><strong>${cnt}</strong> <span class="text-muted">(${pct}%)</span></div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function toggleYearFilter(yr) {
+      const sel = document.getElementById('yearFilterSelect');
+      sel.value = sel.value === yr ? '' : yr;
+      applyFiltersAndRender(true);
+      if (!document.getElementById('analyticsDrawer').classList.contains('d-none')) {
+        renderAnalyticsDrawer();
+      }
+    }
+
+    function setCurationFilter(mode) {
+      const sel = document.getElementById('curationFilterSelect');
+      sel.value = sel.value === mode ? '' : mode;
+      applyFiltersAndRender(true);
+    }
+
+    function toggleCategoryFilter(catName) {
+      activeCategoryFilter = (activeCategoryFilter.toLowerCase() === catName.toLowerCase()) ? '' : catName;
+      rebuildAnalyticsState();
+      applyFiltersAndRender(true);
+    }
+
+    function onFilterInput() {
+      clearTimeout(filterTimer);
+      filterTimer = setTimeout(() => applyFiltersAndRender(true), 100);
+    }
+
+    function resetAllFilters() {
+      document.getElementById('keywordInput').value = '';
+      document.getElementById('yearFilterSelect').value = '';
+      document.getElementById('curationFilterSelect').value = '';
+      activeCategoryFilter = '';
+      rebuildAnalyticsState();
+      applyFiltersAndRender(true);
+    }
+
+    function onPerPageChange() {
+      currentPage = 1;
+      renderCurrentPage();
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      document.getElementById('viewGridBtn').className = mode === 'grid' ? 'btn btn-primary' : 'btn btn-outline-primary';
+      document.getElementById('viewTableBtn').className = mode === 'table' ? 'btn btn-primary' : 'btn btn-outline-primary';
+      renderCurrentPage();
+    }
+
+    function applyFiltersAndRender(resetPage) {
+      if (resetPage) currentPage = 1;
+      const rawQuery = (document.getElementById('keywordInput')?.value || '').trim().toLowerCase();
+      const tokens = rawQuery.split(/\s+/).filter(Boolean);
+      const yearVal = document.getElementById('yearFilterSelect')?.value || '';
+      const curationVal = document.getElementById('curationFilterSelect')?.value || '';
+      const sortMode = document.getElementById('sortSelect')?.value || 'newest';
+
+      filteredItems = allItems.filter(item => {
+        if (activeCategoryFilter) {
+          const hasCat = (item.categories || []).some(c => c.toLowerCase() === activeCategoryFilter.toLowerCase());
+          if (!hasCat) return false;
+        }
+        if (yearVal && (item.upload_year || (item.upload_date || '').slice(0, 4)) !== yearVal) {
+          return false;
+        }
+        if (curationVal === 'assessed' && !(item.assessments || []).length) return false;
+        if (curationVal === 'nocat' && (item.topic_categories || []).length > 0) return false;
+        if (curationVal === 'nodesc' && (item.description || '').trim().length > 0) return false;
+        if (curationVal === 'used' && !(item.usage_count > 0)) return false;
+
+        if (!tokens.length) return true;
+        const haystack = `${item.short_title} ${(item.categories || []).join(' ')} ${item.description}`.toLowerCase();
+        return tokens.every(tok => haystack.includes(tok));
+      });
+
+      if (sortMode === 'oldest') {
+        filteredItems.sort((a, b) => (a.timestamp || '').localeCompare(b.timestamp || ''));
+      } else if (sortMode === 'title') {
+        filteredItems.sort((a, b) => (a.short_title || '').localeCompare(b.short_title || ''));
+      } else if (sortMode === 'resolution') {
+        filteredItems.sort((a, b) => ((b.width * b.height) - (a.width * a.height)));
+      } else if (sortMode === 'usage') {
+        filteredItems.sort((a, b) => ((b.usage_count || 0) - (a.usage_count || 0)) || (b.timestamp || '').localeCompare(a.timestamp || ''));
+      } else {
+        filteredItems.sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''));
+      }
+
+      document.getElementById('statMatching').textContent = filteredItems.length.toLocaleString();
+      syncUrlParams();
+      renderCurrentPage(tokens);
+    }
+
+    function goToPage(p) {
+      currentPage = p;
+      renderCurrentPage();
+      window.scrollTo({ top: 180, behavior: 'smooth' });
+    }
+
+    function renderPager(totalPages, startIdx, endIdx) {
+      const html = totalPages <= 1
+        ? `<div>Showing <strong>${filteredItems.length}</strong> photo(s)</div><div></div>`
+        : `
+          <div>Showing <strong>${startIdx + 1}&ndash;${endIdx}</strong> of <strong>${filteredItems.length}</strong> matching photo(s)</div>
+          <div class="btn-group btn-group-sm">
+            <button type="button" class="btn btn-outline-secondary" ${currentPage <= 1 ? 'disabled' : ''} onclick="goToPage(${currentPage - 1})">&laquo; Prev</button>
+            <button type="button" class="btn btn-outline-secondary disabled">Page ${currentPage} of ${totalPages}</button>
+            <button type="button" class="btn btn-outline-secondary" ${currentPage >= totalPages ? 'disabled' : ''} onclick="goToPage(${currentPage + 1})">Next &raquo;</button>
+          </div>
+        `;
+      document.getElementById('topPagerBar').innerHTML = html;
+      document.getElementById('bottomPagerBar').innerHTML = html;
+    }
+
+    function _assessmentBadges(assessments) {
+      if (!assessments || !assessments.length) return '';
+      return assessments.map(a => {
+        if (a === 'featured') return '<span class="badge bg-warning text-dark assess-badge shadow-sm"><i class="bi bi-star-fill me-1"></i>Featured</span>';
+        if (a === 'quality') return '<span class="badge bg-success assess-badge shadow-sm"><i class="bi bi-patch-check-fill me-1"></i>Quality</span>';
+        if (a === 'valued') return '<span class="badge bg-primary assess-badge shadow-sm"><i class="bi bi-award-fill me-1"></i>Valued</span>';
+        return '';
+      }).join('');
+    }
+
+    function _usageBadge(item) {
+      if (item.usage_count === undefined) return '';
+      if (item.usage_count > 0) {
+        return `<span class="badge bg-info text-dark usage-badge shadow-sm" title="Used across ${item.wiki_count || 1} Wikimedia wiki(s)"><i class="bi bi-globe2 me-1"></i>${item.usage_count} use${item.usage_count > 1 ? 's' : ''}</span>`;
+      }
+      return '';
+    }
+
+    function renderCurrentPage(passedTokens) {
+      const rawQuery = (document.getElementById('keywordInput')?.value || '').trim().toLowerCase();
+      const tokens = passedTokens || rawQuery.split(/\s+/).filter(Boolean);
+      const container = document.getElementById('resultsContainer');
+
+      if (!filteredItems.length) {
+        renderPager(1, 0, 0);
+        container.innerHTML = `<div class="panel-card p-5 text-center text-muted">No photos match your current filter. <button type="button" class="btn btn-link p-0 align-baseline" onclick="resetAllFilters()">Reset all filters</button></div>`;
+        return;
+      }
+
+      const perVal = document.getElementById('perPageSelect')?.value || '200';
+      const pageSize = Math.min(500, Math.max(20, parseInt(perVal, 10) || 200));
+      const totalPages = Math.max(1, Math.ceil(filteredItems.length / pageSize));
+      if (currentPage > totalPages) currentPage = totalPages;
+
+      const startIdx = (currentPage - 1) * pageSize;
+      const endIdx = Math.min(filteredItems.length, startIdx + pageSize);
+      const pageItems = filteredItems.slice(startIdx, endIdx);
+
+      renderPager(totalPages, startIdx, endIdx);
+
+      if (viewMode === 'table') {
+        container.innerHTML = `
+          <div class="panel-card overflow-hidden">
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0 small">
+                <thead>
+                  <tr>
+                    <th style="width: 78px;">Photo</th>
+                    <th>Filename &amp; Description</th>
+                    <th>Categories</th>
+                    <th style="width: 96px;">Wiki Uses</th>
+                    <th style="width: 105px;">Date</th>
+                    <th style="width: 110px;">Resolution</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${pageItems.map((it, localIdx) => {
+                    const globalIdx = startIdx + localIdx;
+                    const cats = (it.topic_categories || []).slice(0, 4).map(c =>
+                      `<span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle me-1 mb-1">${highlightText(c, tokens)}</span>`
+                    ).join('');
+                    const useCell = it.usage_count === undefined
+                      ? '<span class="text-muted">—</span>'
+                      : (it.usage_count > 0 ? `<span class="badge bg-info text-dark">${it.usage_count} (${it.wiki_count} wiki)</span>` : '<span class="text-muted">0</span>');
+                    return `
+                      <tr>
+                        <td>
+                          <img src="${safeHref(it.thumburl)}" loading="lazy" alt="" onerror="this.onerror=null;this.src=FALLBACK_SVG" style="width: 68px; height: 50px; object-fit: cover; border-radius: 6px; cursor: pointer;" onclick="openModal(${globalIdx})">
+                        </td>
+                        <td>
+                          <a href="${safeHref(it.descriptionurl)}" target="_blank" rel="noopener noreferrer" class="fw-semibold text-decoration-none">${highlightText(it.short_title, tokens)}</a>
+                          ${it.description ? `<div class="text-muted line-clamp-2 mt-1">${highlightText(it.description, tokens)}</div>` : ''}
+                        </td>
+                        <td>${cats || '<span class="text-muted">—</span>'}</td>
+                        <td>${useCell}</td>
+                        <td>${escapeHtml(it.upload_date)}</td>
+                        <td>${it.width}&times;${it.height}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="photo-grid">
+          ${pageItems.map((it, localIdx) => {
+            const globalIdx = startIdx + localIdx;
+            const cats = (it.topic_categories || []).slice(0, 3).map(c =>
+              `<span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle text-truncate" style="max-width: 190px;" title="${escapeHtml(c)}">${highlightText(c, tokens)}</span>`
+            ).join('');
+            return `
+              <div class="photo-card">
+                <div class="thumb-wrap" onclick="openModal(${globalIdx})">
+                  ${_assessmentBadges(it.assessments)}
+                  ${_usageBadge(it)}
+                  <img src="${safeHref(it.thumburl)}" loading="lazy" alt="${escapeHtml(it.short_title)}" onerror="this.onerror=null;this.src=FALLBACK_SVG">
+                  <span class="res-badge">${it.width}&times;${it.height}</span>
+                </div>
+                <div class="p-2 d-flex flex-column flex-grow-1 justify-content-between gap-1 small">
+                  <div>
+                    <a href="${safeHref(it.descriptionurl)}" target="_blank" rel="noopener noreferrer" class="fw-semibold text-decoration-none line-clamp-2 mb-1" title="${escapeHtml(it.short_title)}">${highlightText(it.short_title, tokens)}</a>
+                    ${it.description ? `<div class="text-muted line-clamp-2 mb-1" style="font-size: 0.76rem;">${highlightText(it.description, tokens)}</div>` : ''}
+                    <div class="d-flex flex-wrap gap-1">${cats}</div>
+                  </div>
+                  <div class="d-flex justify-content-between align-items-center pt-1 mt-1 border-top text-muted" style="font-size: 0.72rem;">
+                    <span><i class="bi bi-calendar3 me-1"></i>${escapeHtml(it.upload_date)}</span>
+                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size: 0.74rem;" onclick="openModal(${globalIdx})">Details</button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    async function checkVisibleWikiImpact() {
+      if (!filteredItems.length) return;
+      const btn = document.getElementById('checkUsageBtn');
+      const perVal = document.getElementById('perPageSelect')?.value || '200';
+      const pageSize = Math.min(500, Math.max(20, parseInt(perVal, 10) || 200));
+      const startIdx = (currentPage - 1) * pageSize;
+      const batch = filteredItems.slice(startIdx, startIdx + Math.min(100, pageSize));
+      const titles = batch.filter(it => it.usage_count === undefined).map(it => it.title);
+
+      if (!titles.length) {
+        btn.innerHTML = '<i class="bi bi-check2-circle me-1"></i>Impact Checked';
+        setTimeout(() => { btn.innerHTML = '<i class="bi bi-globe2 me-1"></i>Check Wiki Impact'; }, 1800);
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Checking...';
+      try {
+        const res = await fetch('/api/global-usage', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ titles }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Usage lookup failed.');
+        const usageMap = data.usage || {};
+        for (const it of allItems) {
+          const info = usageMap[it.title];
+          if (info) {
+            it.usage_count = info.usage_count || 0;
+            it.wiki_count = info.wiki_count || 0;
+            it.usages = info.usages || [];
+          } else if (titles.includes(it.title)) {
+            it.usage_count = 0;
+            it.wiki_count = 0;
+            it.usages = [];
+          }
+        }
+        applyFiltersAndRender(false);
+      } catch (err) {
+        showError(err?.message || 'Could not check Wikipedia usage.');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-globe2 me-1"></i>Check Wiki Impact';
+      }
+    }
+
+    function openModal(filteredIdx) {
+      const it = filteredItems[filteredIdx];
+      if (!it) return;
+      document.getElementById('modalTitle').textContent = it.title;
+      const modalImg = document.getElementById('modalImage');
+      modalImg.onerror = function() { this.onerror = null; this.src = FALLBACK_SVG; };
+      modalImg.src = safeHref(it.thumburl);
+      document.getElementById('modalCommonsLink').href = safeHref(it.descriptionurl);
+
+      const catButtons = (it.categories || []).map(c =>
+        `<button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 me-1 mb-1" data-bs-dismiss="modal" data-cat="${escapeHtml(c)}" onclick="toggleCategoryFilter(this.dataset.cat)">Category:${escapeHtml(c)}</button>`
+      ).join('');
+
+      let usageHtml = '';
+      if (it.usage_count > 0 && Array.isArray(it.usages)) {
+        usageHtml = `<div class="mt-2"><strong>Global Wiki Usage (${it.usage_count}):</strong><ul class="mb-0 mt-1 ps-3">${
+          it.usages.map(u => `<li><a href="${safeHref(u.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(u.wiki)}: ${escapeHtml(u.title)}</a></li>`).join('')
+        }</ul></div>`;
+      }
+
+      document.getElementById('modalMetaBody').innerHTML = `
+        <div class="mb-2"><strong>Description:</strong> ${escapeHtml(it.description || '—')}</div>
+        <div class="row g-2 mb-2">
+          <div class="col-sm-4"><strong>Upload Date:</strong> ${escapeHtml(it.upload_date)}</div>
+          <div class="col-sm-4"><strong>EXIF Date:</strong> ${escapeHtml(it.date_taken || '—')}</div>
+          <div class="col-sm-4"><strong>Size:</strong> ${it.width}&times;${it.height} (${(it.size / 1024 / 1024).toFixed(2)} MB)</div>
+        </div>
+        <div><strong>Categories (click to filter):</strong><div class="mt-1">${catButtons || 'None'}</div></div>
+        ${usageHtml}
+      `;
+      bootstrap.Modal.getOrCreateInstance(document.getElementById('photoDetailModal')).show();
+    }
+
+    async function copyFilteredGallery() {
+      if (!filteredItems.length) return;
+      const lines = ['<gallery mode="packed" heights="200">'];
+      filteredItems.forEach(it => {
+        const cap = (it.description || it.short_title).replace(/\|/g, '-').slice(0, 140);
+        lines.push(`${it.title}|${cap}`);
+      });
+      lines.push('</gallery>');
+      try {
+        await navigator.clipboard.writeText(lines.join('\n'));
+        const btn = document.getElementById('copyGalleryBtn');
+        if (btn) {
+          btn.innerHTML = `<i class="bi bi-check2 me-1"></i>Copied ${filteredItems.length}!`;
+          setTimeout(() => { btn.innerHTML = '<i class="bi bi-clipboard me-1"></i>Gallery'; }, 2200);
+        }
+      } catch (e) {
+        alert('Clipboard copy blocked by browser.');
+      }
+    }
+
+    async function copyTopicWikiTable() {
+      if (!cachedTopicCounts.length) return;
+      const total = Math.max(1, allItems.length);
+      const lines = [
+        `== CommonsFolio Topic Summary (${currentUser?.username || 'Contributor'}) ==`,
+        '{| class="wikitable sortable"',
+        '! Topic Category !! Photos !! Share',
+      ];
+      cachedTopicCounts.slice(0, 50).forEach(([cat, cnt]) => {
+        const pct = ((cnt / total) * 100).toFixed(1);
+        lines.push(`|-\n| [[:Category:${cat}|${cat}]] || ${cnt} || ${pct}%`);
+      });
+      lines.push('|}');
+      try {
+        await navigator.clipboard.writeText(lines.join('\n'));
+        const btn = document.getElementById('copyWikiTableBtn');
+        if (btn) {
+          btn.innerHTML = '<i class="bi bi-check2 me-1"></i>Copied!';
+          setTimeout(() => { btn.innerHTML = '<i class="bi bi-table me-1"></i>Copy Wiki Table'; }, 2000);
+        }
+      } catch (e) {
+        alert('Clipboard copy blocked by browser.');
+      }
+    }
+
+    function _csvCell(v) {
+      const s = String(v ?? '').replace(/\r?\n/g, ' ');
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+
+    function exportCsv() {
+      if (!filteredItems.length) return;
+      const header = ['Filename', 'Upload Date', 'EXIF Date', 'Width', 'Height', 'Size Bytes', 'Topic Categories', 'Wiki Uses', 'Description', 'Commons URL'];
+      const rows = [header.map(_csvCell).join(',')];
+      filteredItems.forEach(it => {
+        rows.push([
+          it.title,
+          it.upload_date,
+          it.date_taken,
+          it.width,
+          it.height,
+          it.size,
+          (it.topic_categories || it.categories || []).join('; '),
+          it.usage_count ?? '',
+          it.description,
+          it.descriptionurl,
+        ].map(_csvCell).join(','));
+      });
+      _triggerDownload(
+        rows.join('\n'),
+        `commonsfolio_${(currentUser?.username || 'user').replace(/\s+/g, '_')}.csv`,
+        'text/csv;charset=utf-8;'
+      );
+    }
+
+    function exportJson() {
+      if (!filteredItems.length) return;
+      _triggerDownload(
+        JSON.stringify({ tool: 'CommonsFolio', user: currentUser, total_exported: filteredItems.length, topic_breakdown: cachedTopicCounts, items: filteredItems }, null, 2),
+        `commonsfolio_${(currentUser?.username || 'user').replace(/\s+/g, '_')}.json`,
+        'application/json;charset=utf-8;'
+      );
+    }
+
+    function _triggerDownload(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        const savedTheme = localStorage.getItem('commonsfolio_theme');
+        if (savedTheme) applyTheme(savedTheme);
+      } catch (e) {}
+
+      const qs = new URLSearchParams(window.location.search);
+      const urlUser = qs.get('user');
+      const urlCat = qs.get('cat');
+      const urlQ = qs.get('q');
+      if (urlCat) activeCategoryFilter = urlCat;
+      if (urlQ) document.getElementById('keywordInput').value = urlQ;
+      if (urlUser) {
+        document.getElementById('usernameInput').value = urlUser;
+        startExplore(true);
+      }
+    });
+  </script>
+</body>
+</html>

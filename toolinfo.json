@@ -1,0 +1,32 @@
+{
+  "name": "commonsfolio",
+  "title": "CommonsFolio",
+  "description": "Fast, clean Wikimedia Commons contributor portfolio, topic/category breakdown, year timeline, and cross-wiki usage impact explorer.",
+  "url": "https://commonsfolio.toolforge.org",
+  "repository": "https://gitlab.wikimedia.org/toolforge-repos/commonsfolio",
+  "author": "Gautam Kumar Maurya",
+  "maintainers": [
+    "Gautam Kumar Maurya"
+  ],
+  "license": "MIT",
+  "tool_type": "web app",
+  "user_docs_url": "https://meta.wikimedia.org/wiki/User:Gkm563",
+  "available_ui_languages": [
+    "en"
+  ],
+  "audiences": [
+    "editors",
+    "organizers",
+    "researchers"
+  ],
+  "tasks": [
+    "curation",
+    "analytics"
+  ],
+  "content_types": [
+    "multimedia"
+  ],
+  "for_wikis": [
+    "commons.wikimedia.org"
+  ]
+}

@@ -1,0 +1,16 @@
+stages:
+  - test
+
+default:
+  image: python:3.13-slim
+
+test:suite:
+  stage: test
+  script:
+    - python -m pip install --upgrade pip
+    - pip install -r requirements.txt
+    - python test_explorer.py
+    - python -c "import app; assert callable(app.app); print('CommonsFolio WSGI app verified')"
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+    - if: '$CI_MERGE_REQUEST_IID'
