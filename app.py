@@ -13,6 +13,7 @@ from typing import Any, Dict, Optional
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+from core.analytics import summarize_portfolio
 from core.commons_explorer import CommonsFolioClient
 
 logger = logging.getLogger(__name__)
@@ -107,6 +108,30 @@ def _handle_api_get(path: str, query: Dict[str, list]) -> tuple:
         except Exception as exc:
             logger.exception("Error fetching user uploads: %s", exc)
             return 502, {"success": False, "error": "Could not fetch uploads from Wikimedia Commons."}
+
+    if clean_path in ("/api/user-summary", "/api/user-summary.py"):
+        raw_user = (query.get("user") or [""])[0]
+        raw_sample = (query.get("sample") or ["100"])[0]
+        try:
+            sample_limit = max(1, min(int(raw_sample), 250))
+        except ValueError:
+            sample_limit = 100
+        try:
+            info = explorer.fetch_user_info(raw_user)
+            chunk = explorer.fetch_uploads_chunk(info["username"], limit=sample_limit)
+            summary = summarize_portfolio(chunk.get("items") or [])
+            return 200, {
+                "success": True,
+                "user": info,
+                "sample_count": chunk.get("count", 0),
+                "has_more": bool(chunk.get("has_more")),
+                "summary": summary,
+            }
+        except ValueError as exc:
+            return 400, {"success": False, "error": str(exc)}
+        except Exception as exc:
+            logger.exception("Error fetching user summary: %s", exc)
+            return 502, {"success": False, "error": "Could not compute portfolio summary."}
 
     return 404, {"success": False, "error": "Not Found"}
 
