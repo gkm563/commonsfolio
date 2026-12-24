@@ -1407,7 +1407,7 @@
           <i class="bi bi-award fs-4 text-warning flex-shrink-0"></i>
           <div class="min-w-0">
             <div class="text-muted fw-bold" style="font-size: 0.7rem;">STREAK &amp; PEAK UPLOAD DAY</div>
-            <div class="fw-semibold text-truncate">${streak.longest}d streak <span class="text-muted fw-normal">(${escapeHtml(streak.longestRange || '—')})</span></div>
+            <div class="fw-semibold text-truncate">${streak.longest}d streak &bull; ${streak.activeDays || 0} active days <span class="text-muted fw-normal">(${escapeHtml(streak.longestRange || '—')})</span></div>
             <div class="text-muted" style="font-size: 0.74rem;">${streak.bestDay ? `Peak: <strong>${streak.bestDay.count}</strong> photos on ${escapeHtml(streak.bestDay.date)}` : ''}</div>
           </div>
         </div>
@@ -1427,16 +1427,22 @@
       const total = Math.max(1, allItems.length);
       const insightsEl = document.getElementById('portfolioInsightsBar');
       if (insightsEl) {
-        let totalBytes = 0, descOk = 0, catOk = 0, hiRes = 0;
+        let totalBytes = 0, descOk = 0, catOk = 0, hiRes = 0, totalViews24m = 0, totalViewsLast = 0;
         const mimeMap = new Map();
         for (const it of allItems) {
           totalBytes += Number(it.size || 0);
           if ((it.description || '').trim()) descOk++;
           if ((it.topic_categories || []).length > 0) catOk++;
           if ((it.megapixels || 0) >= 8 || (it.width || 0) >= 3840) hiRes++;
+          if (it.views_24m !== undefined) {
+            totalViews24m += Number(it.views_24m || 0);
+            totalViewsLast += Number(it.views_last_month || 0);
+          }
           const ms = it.mime_short || 'FILE';
           mimeMap.set(ms, (mimeMap.get(ms) || 0) + 1);
         }
+        const activeDaysCount = cachedStreakStats?.activeDays || 0;
+        const lastMonthShare = totalViews24m > 0 ? Math.round((totalViewsLast / totalViews24m) * 100) : 0;
         const totalMb = totalBytes / (1024 * 1024);
         const storageStr = totalMb >= 1024 ? `${(totalMb / 1024).toFixed(2)} GB` : `${totalMb.toFixed(1)} MB`;
         const avgMb = (totalMb / total).toFixed(2);
@@ -1456,6 +1462,9 @@
           </span>
           <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle py-1 px-2">
             <i class="bi bi-tags me-1"></i>Topic Tagged: ${catPct}%
+          </span>
+          <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle py-1 px-2">
+            <i class="bi bi-calendar-check me-1"></i>Active Days: ${activeDaysCount}${totalViews24m > 0 ? ` &bull; Last Mo Views: ${lastMonthShare}%` : ''}
           </span>
           <span class="badge bg-secondary-subtle text-secondary-emphasis border py-1 px-2">
             <i class="bi bi-aspect-ratio me-1"></i>4K/8MP+: ${hiRes} &bull; ${topFormats || '—'}
