@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CommonsFolio — Wikimedia Commons Portfolio &amp; Topic Explorer</title>
-  <meta name="description" content="Explore any Wikimedia Commons contributor's uploads in seconds: clean topic category breakdown, year timeline, cross-wiki usage impact, instant search, and MediaWiki gallery/table exports.">
+  <title>CommonsFolio — Wikimedia Commons Portfolio, Views &amp; Impact Explorer</title>
+  <meta name="description" content="Explore any Wikimedia Commons contributor: User ID, tenure, total &amp; deleted uploads, quality images, longest upload streak, per-image Wikimedia views, cross-wiki usage, and topic breakdown.">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <style>
@@ -12,7 +12,7 @@
       --wm-blue: #3366cc;
       --wm-green: #00af89;
       --wm-red: #990000;
-      --surface-bg: #f4f7fb;
+      --surface-bg: #f3f6fb;
       --card-bg: #ffffff;
       --border-col: #dce4ef;
       --muted-col: #64748b;
@@ -40,16 +40,16 @@
     .wm-stripe > div:nth-child(2) { flex: 1; background: #00af89; }
     .wm-stripe > div:nth-child(3) { flex: 1; background: #3366cc; }
     .brand-icon {
-      width: 36px;
-      height: 36px;
+      width: 38px;
+      height: 38px;
       border-radius: 10px;
       background: linear-gradient(135deg, #3366cc 0%, #00af89 100%);
       color: #ffffff;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.15rem;
-      box-shadow: 0 3px 10px rgba(51, 102, 204, 0.25);
+      font-size: 1.2rem;
+      box-shadow: 0 3px 10px rgba(51, 102, 204, 0.28);
     }
     .panel-card {
       background: var(--card-bg);
@@ -57,32 +57,67 @@
       border-radius: 14px;
       box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
     }
-    .stat-tile {
+    .kpi-card {
       background: var(--card-bg);
+      border: 1px solid var(--border-col);
+      border-top: 3px solid var(--kpi-accent, #3366cc);
+      border-radius: 12px;
+      padding: 10px 13px;
+      height: 100%;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .kpi-card.clickable:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+      cursor: pointer;
+    }
+    .kpi-lbl {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted-col);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .kpi-val {
+      font-size: 1.32rem;
+      font-weight: 800;
+      line-height: 1.2;
+      margin: 2px 0;
+    }
+    .kpi-sub {
+      font-size: 0.74rem;
+      color: var(--muted-col);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .spotlight-strip {
+      background: linear-gradient(90deg, rgba(51, 102, 204, 0.07) 0%, rgba(0, 175, 137, 0.07) 100%);
       border: 1px solid var(--border-col);
       border-radius: 12px;
       padding: 10px 14px;
-      transition: border-color 0.14s ease, transform 0.14s ease;
     }
-    .stat-tile.clickable:hover {
-      border-color: var(--wm-blue);
-      transform: translateY(-1px);
+    .spotlight-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .spotlight-thumb {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: #0f172a;
+      flex-shrink: 0;
       cursor: pointer;
-    }
-    .stat-tile .stat-val {
-      font-size: 1.25rem;
-      font-weight: 700;
-      line-height: 1.15;
-    }
-    .stat-tile .stat-lbl {
-      font-size: 0.74rem;
-      color: var(--muted-col);
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
     }
     .photo-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
       gap: 14px;
     }
     .photo-card {
@@ -117,18 +152,21 @@
       z-index: 2;
       font-size: 0.68rem;
     }
-    .usage-badge {
+    .impact-stack {
       position: absolute;
       top: 8px;
       right: 8px;
       z-index: 2;
-      font-size: 0.68rem;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
     }
     .res-badge {
       position: absolute;
       bottom: 6px;
       right: 6px;
-      background: rgba(15, 23, 42, 0.8);
+      background: rgba(15, 23, 42, 0.82);
       color: #f8fafc;
       font-size: 0.68rem;
       padding: 2px 6px;
@@ -149,9 +187,7 @@
       border-color: #2c4166;
       color: #e2e8f0;
     }
-    .cat-chip-btn:hover {
-      border-color: var(--wm-blue);
-    }
+    .cat-chip-btn:hover { border-color: var(--wm-blue); }
     .cat-chip-btn.active {
       background: #3366cc;
       color: #ffffff;
@@ -164,13 +200,8 @@
       padding: 5px 8px;
       transition: background 0.12s ease;
     }
-    .analytics-row:hover {
-      background: rgba(51, 102, 204, 0.08);
-    }
-    .analytics-row.active {
-      background: rgba(51, 102, 204, 0.16);
-      font-weight: 600;
-    }
+    .analytics-row:hover { background: rgba(51, 102, 204, 0.08); }
+    .analytics-row.active { background: rgba(51, 102, 204, 0.16); font-weight: 600; }
     .share-bar-bg {
       height: 6px;
       background: var(--border-col);
@@ -257,9 +288,9 @@
         <div>
           <div class="d-flex align-items-center gap-2 flex-wrap">
             <h4 class="mb-0 fw-bold">CommonsFolio</h4>
-            <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">Toolforge-Ready</span>
+            <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">Toolforge</span>
           </div>
-          <small class="text-muted">Contributor Photo Portfolio &bull; Topic &amp; Year Breakdown &bull; Wikipedia Impact</small>
+          <small class="text-muted">Upload Analytics &bull; Views &amp; Cross-Wiki Impact &bull; Streaks &amp; Topic Explorer</small>
         </div>
       </div>
       <div class="d-flex align-items-center gap-2">
@@ -320,33 +351,66 @@
 
     <!-- Workspace -->
     <section id="workspaceSection" class="d-none">
-      <!-- Contributor Profile & 4 Clean Stat Cards -->
+      <!-- Contributor Identity + 6 Clean KPI Cards -->
       <div class="panel-card p-3 mb-3">
         <div id="userProfileLine" class="small mb-3 pb-2 border-bottom"></div>
-        <div class="row g-2">
-          <div class="col-6 col-md-3">
-            <div class="stat-tile clickable" onclick="resetAllFilters()" title="Reset filters to view all loaded uploads">
-              <div class="stat-lbl">Total Loaded</div>
-              <div class="stat-val text-primary" id="statTotalLoaded">0</div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-6 col-md-4 col-lg-2">
+            <div class="kpi-card clickable" style="--kpi-accent: #3366cc;" onclick="resetAllFilters()" title="Live images vs total created">
+              <div class="kpi-lbl"><span>Total Images</span><i class="bi bi-images text-primary"></i></div>
+              <div class="kpi-val text-primary" id="kpiTotalImages">0</div>
+              <div class="kpi-sub" id="kpiTotalImagesSub">Loading...</div>
             </div>
           </div>
-          <div class="col-6 col-md-3">
-            <div class="stat-tile">
-              <div class="stat-lbl">Matching Filter</div>
-              <div class="stat-val text-success" id="statMatching">0</div>
+
+          <div class="col-6 col-md-4 col-lg-2">
+            <div class="kpi-card" style="--kpi-accent: #6366f1;" title="Total Commons contributions &amp; global Wikimedia edits">
+              <div class="kpi-lbl"><span>Contributions</span><i class="bi bi-pencil-square text-indigo"></i></div>
+              <div class="kpi-val" id="kpiContributions">0</div>
+              <div class="kpi-sub" id="kpiContributionsSub">—</div>
             </div>
           </div>
-          <div class="col-6 col-md-3">
-            <div class="stat-tile clickable" onclick="toggleAnalyticsDrawer()" title="Open complete topic &amp; year breakdown">
-              <div class="stat-lbl">Topic Categories</div>
-              <div class="stat-val" id="statCategories">0</div>
+
+          <div class="col-6 col-md-4 col-lg-2">
+            <div class="kpi-card" style="--kpi-accent: #dc2626;" title="Deleted file pages &amp; deleted edits on Commons">
+              <div class="kpi-lbl"><span>Deleted Files</span><i class="bi bi-trash3 text-danger"></i></div>
+              <div class="kpi-val text-danger" id="kpiDeleted">—</div>
+              <div class="kpi-sub" id="kpiDeletedSub">XTools File NS</div>
             </div>
           </div>
-          <div class="col-6 col-md-3">
-            <div class="stat-tile clickable" onclick="setCurationFilter('assessed')" title="Filter Featured / Quality / Valued images">
-              <div class="stat-lbl">Assessed (FI / QI / VI)</div>
-              <div class="stat-val text-warning-emphasis" id="statAssessed">0</div>
+
+          <div class="col-6 col-md-4 col-lg-2">
+            <div class="kpi-card clickable" style="--kpi-accent: #f59e0b;" onclick="setCurationFilter('assessed')" title="Click to view Featured / Quality / Valued images">
+              <div class="kpi-lbl"><span>Quality / Assessed</span><i class="bi bi-patch-check-fill text-warning"></i></div>
+              <div class="kpi-val text-warning-emphasis" id="kpiAssessed">0</div>
+              <div class="kpi-sub" id="kpiAssessedSub">FI: 0 &bull; QI: 0 &bull; VI: 0</div>
             </div>
+          </div>
+
+          <div class="col-6 col-md-4 col-lg-2">
+            <div class="kpi-card" style="--kpi-accent: #00af89;" title="Longest consecutive days with photo uploads">
+              <div class="kpi-lbl"><span>Highest Streak</span><i class="bi bi-fire text-success"></i></div>
+              <div class="kpi-val text-success" id="kpiStreak">0d</div>
+              <div class="kpi-sub" id="kpiStreakSub">Current: 0d</div>
+            </div>
+          </div>
+
+          <div class="col-6 col-md-4 col-lg-2">
+            <div class="kpi-card clickable" style="--kpi-accent: #0ea5e9;" onclick="sortByImpact('views')" title="Wikimedia 24-month views across checked files (click to sort by views)">
+              <div class="kpi-lbl"><span>Image Views</span><i class="bi bi-eye-fill text-info"></i></div>
+              <div class="kpi-val text-info-emphasis" id="kpiViews">—</div>
+              <div class="kpi-sub" id="kpiViewsSub">Checking top batch...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top Impact Spotlight -->
+        <div id="impactSpotlight" class="spotlight-strip d-none">
+          <div class="row g-2 align-items-center small">
+            <div class="col-md-4" id="spotMostViewed"></div>
+            <div class="col-md-4" id="spotMostUsed"></div>
+            <div class="col-md-4" id="spotPeakActivity"></div>
           </div>
         </div>
       </div>
@@ -372,9 +436,10 @@
             <select id="curationFilterSelect" class="form-select form-select-sm" onchange="applyFiltersAndRender(true)">
               <option value="">Filter: All Files</option>
               <option value="assessed">Quality / Featured / Valued</option>
+              <option value="used">Used on Wikipedia / Wikis</option>
+              <option value="hasviews">Has Image Views (&gt; 0)</option>
               <option value="nocat">Missing Topic Category</option>
               <option value="nodesc">Missing Description</option>
-              <option value="used">Used on Wikipedia (after check)</option>
             </select>
           </div>
 
@@ -382,9 +447,10 @@
             <select id="sortSelect" class="form-select form-select-sm" onchange="applyFiltersAndRender(true)">
               <option value="newest" selected>Sort: Newest</option>
               <option value="oldest">Sort: Oldest</option>
-              <option value="resolution">Sort: Highest Res</option>
-              <option value="title">Sort: Title A → Z</option>
+              <option value="views">Sort: Most Views (24m)</option>
               <option value="usage">Sort: Most Wiki Uses</option>
+              <option value="resolution">Sort: Highest Res</option>
+              <option value="title">Sort: Title A &rarr; Z</option>
             </select>
           </div>
 
@@ -402,10 +468,10 @@
 
           <div class="d-flex flex-wrap gap-1">
             <button type="button" id="analyticsToggleBtn" class="btn btn-sm btn-outline-primary fw-semibold" onclick="toggleAnalyticsDrawer()">
-              <i class="bi bi-bar-chart-line me-1"></i>Topics &amp; Years
+              <i class="bi bi-bar-chart-line me-1"></i>Topics &amp; Years (<span id="statCategoriesBadge">0</span>)
             </button>
-            <button type="button" id="checkUsageBtn" class="btn btn-sm btn-outline-info fw-semibold" onclick="checkVisibleWikiImpact()" title="Check which filtered photos are used on Wikipedia / sister projects">
-              <i class="bi bi-globe2 me-1"></i>Check Wiki Impact
+            <button type="button" id="checkUsageBtn" class="btn btn-sm btn-outline-info fw-semibold" onclick="checkNextImpactBatch()" title="Fetch Wikimedia views &amp; cross-wiki usage for next 40 filtered photos">
+              <i class="bi bi-graph-up-arrow me-1"></i>Check Views &amp; Impact (Next 40)
             </button>
             <button type="button" id="copyGalleryBtn" class="btn btn-sm btn-outline-success fw-semibold" onclick="copyFilteredGallery()">
               <i class="bi bi-clipboard me-1"></i>Gallery
@@ -468,7 +534,7 @@
       <div class="mb-0">
         <strong>CommonsFolio</strong> &middot; Built by
         <a href="https://meta.wikimedia.org/wiki/User:Gkm563" target="_blank" rel="noopener noreferrer" class="fw-semibold text-decoration-none">Gautam Kumar Maurya</a>
-        &middot; Powered by Wikimedia Commons API
+        &middot; Powered by Wikimedia Commons, XTools &amp; Mediarequests APIs
         <span class="wm-badge-mit ms-1">MIT</span>
       </div>
     </div>
@@ -484,7 +550,7 @@
         </div>
         <div class="modal-body">
           <div class="text-center bg-dark rounded mb-3 p-2">
-            <img id="modalImage" src="" alt="" class="img-fluid rounded" style="max-height: 420px;">
+            <img id="modalImage" src="" alt="" class="img-fluid rounded" style="max-height: 400px;">
           </div>
           <div id="modalMetaBody" class="small"></div>
         </div>
@@ -517,6 +583,7 @@
     let filterTimer = null;
     let cachedTopicCounts = [];
     let cachedYearCounts = [];
+    let cachedStreakStats = { longest: 0, longestRange: '', current: 0, activeDays: 0, bestDay: null };
 
     function escapeHtml(str) {
       if (str === null || str === undefined) return '';
@@ -536,6 +603,14 @@
       } catch (e) {
         return '#';
       }
+    }
+
+    function fmtNum(n) {
+      if (n === null || n === undefined || Number.isNaN(Number(n))) return '—';
+      const v = Number(n);
+      if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(2)}M`;
+      if (v >= 10_000) return `${(v / 1_000).toFixed(1)}K`;
+      return v.toLocaleString();
     }
 
     function highlightText(raw, tokens) {
@@ -617,6 +692,8 @@
       isFetching = true;
       allItems = [];
       filteredItems = [];
+      cachedTopicCounts = [];
+      cachedYearCounts = [];
       if (!keepInitialFilters) {
         activeCategoryFilter = '';
         document.getElementById('keywordInput').value = '';
@@ -636,7 +713,7 @@
       pauseBtn.classList.add('btn-outline-danger');
       pauseBtn.innerHTML = '<i class="bi bi-pause-circle me-1"></i>Pause';
       progWrap.classList.remove('d-none');
-      progEl.innerHTML = '<span class="spinner-border spinner-border-sm me-1 text-primary"></span>Looking up user on Commons...';
+      progEl.innerHTML = '<span class="spinner-border spinner-border-sm me-1 text-primary"></span>Loading contributor profile &amp; XTools stats...';
 
       try {
         const uRes = await fetch(`/api/user-info?user=${encodeURIComponent(rawUser)}`, { signal: activeAbortCtrl.signal });
@@ -676,10 +753,14 @@
       const pauseBtn = document.getElementById('pauseFetchBtn');
       const progWrap = document.getElementById('fetchProgressBarWrap');
       const seenIds = new Set(allItems.map(x => x.pageid));
+      let autoImpactStarted = false;
 
       while (myToken === fetchAbortToken && !fetchPaused) {
-        progEl.innerHTML = `<span class="spinner-border spinner-border-sm me-1 text-primary"></span>Fetching uploads... (${allItems.length} loaded so far)`;
-        const url = `/api/user-uploads?user=${encodeURIComponent(username)}&limit=200&continue=${encodeURIComponent(nextContinueCursor)}`;
+        const est = currentUser?.live_files_estimate;
+        const pctNote = est ? ` / ~${est.toLocaleString()}` : '';
+        progEl.innerHTML = `<span class="spinner-border spinner-border-sm me-1 text-primary"></span>Streaming uploads... (${allItems.length.toLocaleString()}${pctNote})`;
+
+        const url = `/api/user-uploads?user=${encodeURIComponent(username)}&limit=250&continue=${encodeURIComponent(nextContinueCursor)}`;
         const res = await fetch(url, { signal: activeAbortCtrl ? activeAbortCtrl.signal : undefined });
         const data = await res.json();
         if (!res.ok || !data.success) {
@@ -698,8 +779,14 @@
         rebuildAnalyticsState();
         applyFiltersAndRender(false);
 
+        // Silently fetch Wikimedia Views & Cross-Wiki Usage for the first 25 visible photos immediately
+        if (!autoImpactStarted && allItems.length > 0) {
+          autoImpactStarted = true;
+          runImpactLookupForBatch(allItems.slice(0, 25), myToken);
+        }
+
         if (!nextContinueCursor) {
-          progEl.innerHTML = `<span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>All ${allItems.length} uploaded file(s) loaded!</span>`;
+          progEl.innerHTML = `<span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>All ${allItems.length.toLocaleString()} live file(s) loaded!</span>`;
           pauseBtn.classList.add('d-none');
           progWrap.classList.add('d-none');
           break;
@@ -708,7 +795,7 @@
 
       if (fetchPaused && nextContinueCursor) {
         progWrap.classList.add('d-none');
-        progEl.innerHTML = `<span class="text-warning-emphasis"><i class="bi bi-pause-circle-fill me-1"></i>Paused at ${allItems.length} files (click Resume to load more).</span>`;
+        progEl.innerHTML = `<span class="text-warning-emphasis"><i class="bi bi-pause-circle-fill me-1"></i>Paused at ${allItems.length.toLocaleString()} files (click Resume to load more).</span>`;
       }
     }
 
@@ -740,42 +827,176 @@
 
     function renderUserProfile(u) {
       const groupsStr = (u.groups || []).length ? ` &bull; Groups: <strong>${escapeHtml(u.groups.join(', '))}</strong>` : '';
+      const tenureBadge = u.tenure_text ? ` <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle">${escapeHtml(u.tenure_text)} on Commons</span>` : '';
       document.getElementById('userProfileLine').innerHTML = `
-        <i class="bi bi-person-badge-fill text-primary me-1"></i>
-        <a href="${safeHref(u.user_page_url)}" target="_blank" rel="noopener noreferrer" class="fw-bold text-decoration-none">User:${escapeHtml(u.username)}</a>
-        &bull; Global Commons Edits: <strong>${escapeHtml(String(u.editcount || 0))}</strong>
-        ${u.registration ? `&bull; Joined: <strong>${escapeHtml(u.registration)}</strong>` : ''}
-        ${groupsStr}
-        &bull; <a href="${safeHref(u.list_files_url)}" target="_blank" rel="noopener noreferrer" class="text-decoration-none">Special:ListFiles <i class="bi bi-box-arrow-up-right"></i></a>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <div>
+            <i class="bi bi-person-badge-fill text-primary me-1"></i>
+            <a href="${safeHref(u.user_page_url)}" target="_blank" rel="noopener noreferrer" class="fw-bold text-decoration-none">User:${escapeHtml(u.username)}</a>
+            &bull; <span class="text-muted">User ID:</span> <strong>#${escapeHtml(String(u.userid || '—'))}</strong>
+            ${u.registration ? `&bull; <span class="text-muted">Joined:</span> <strong>${escapeHtml(u.registration)}</strong>` : ''}
+            ${tenureBadge}
+            ${groupsStr}
+          </div>
+          <div>
+            <a href="${safeHref(u.list_files_url)}" target="_blank" rel="noopener noreferrer" class="text-decoration-none fw-semibold">
+              Special:ListFiles <i class="bi bi-box-arrow-up-right"></i>
+            </a>
+          </div>
+        </div>
       `;
+
+      // Populate account-level KPIs immediately from XTools + MediaWiki
+      const created = u.total_files_created;
+      const deleted = u.deleted_files;
+      document.getElementById('kpiTotalImages').textContent = u.live_files_estimate !== null && u.live_files_estimate !== undefined
+        ? u.live_files_estimate.toLocaleString()
+        : '—';
+      document.getElementById('kpiTotalImagesSub').textContent = created !== null && created !== undefined
+        ? `${created.toLocaleString()} created • ${u.upload_logs ? u.upload_logs.toLocaleString() + ' upload logs' : 'File NS'}`
+        : 'Streaming live uploads...';
+
+      const totalContribs = u.total_contributions ?? u.editcount ?? 0;
+      document.getElementById('kpiContributions').textContent = Number(totalContribs).toLocaleString();
+      const globalTxt = u.global_editcount !== null && u.global_editcount !== undefined
+        ? `${Number(u.global_editcount).toLocaleString()} Global Wikimedia`
+        : `${Number(u.editcount || 0).toLocaleString()} live edits`;
+      const thanksTxt = u.thanks_received ? ` • ${u.thanks_received} thanks` : '';
+      document.getElementById('kpiContributionsSub').textContent = globalTxt + thanksTxt;
+
+      document.getElementById('kpiDeleted').textContent = deleted !== null && deleted !== undefined
+        ? Number(deleted).toLocaleString()
+        : '—';
+      document.getElementById('kpiDeletedSub').textContent = u.deleted_edits !== null && u.deleted_edits !== undefined
+        ? `${Number(u.deleted_edits).toLocaleString()} deleted edits`
+        : 'Deleted file pages';
+    }
+
+    function computeStreakStats(dayCountsMap) {
+      const sortedDays = Array.from(dayCountsMap.keys()).sort();
+      if (!sortedDays.length) {
+        return { longest: 0, longestRange: '', current: 0, activeDays: 0, bestDay: null };
+      }
+
+      let bestDay = { date: sortedDays[0], count: dayCountsMap.get(sortedDays[0]) };
+      for (const [d, cnt] of dayCountsMap.entries()) {
+        if (cnt > bestDay.count) bestDay = { date: d, count: cnt };
+      }
+
+      const toDayNum = (iso) => Math.floor(Date.parse(iso + 'T00:00:00Z') / 86400000);
+      let longest = 1;
+      let runStart = sortedDays[0];
+      let longestStart = sortedDays[0];
+      let longestEnd = sortedDays[0];
+      let curRun = 1;
+
+      for (let i = 1; i < sortedDays.length; i++) {
+        if (toDayNum(sortedDays[i]) - toDayNum(sortedDays[i - 1]) === 1) {
+          curRun++;
+          if (curRun > longest) {
+            longest = curRun;
+            longestStart = runStart;
+            longestEnd = sortedDays[i];
+          }
+        } else {
+          curRun = 1;
+          runStart = sortedDays[i];
+        }
+      }
+
+      // Current streak relative to today / yesterday UTC
+      const todayNum = Math.floor(Date.now() / 86400000);
+      const lastDayNum = toDayNum(sortedDays[sortedDays.length - 1]);
+      let current = 0;
+      if (todayNum - lastDayNum <= 1) {
+        current = 1;
+        for (let i = sortedDays.length - 2; i >= 0; i--) {
+          if (toDayNum(sortedDays[i + 1]) - toDayNum(sortedDays[i]) === 1) current++;
+          else break;
+        }
+      }
+
+      const longestRange = longestStart === longestEnd ? longestStart : `${longestStart} -> ${longestEnd}`;
+      return { longest, longestRange, current, activeDays: sortedDays.length, bestDay };
     }
 
     function rebuildAnalyticsState() {
       const catCounts = new Map();
       const yearCounts = new Map();
-      let assessedTotal = 0;
+      const dayCounts = new Map();
+      let fi = 0, qi = 0, vi = 0, assessedTotal = 0;
+      let totalViews = 0, checkedCount = 0, usedFiles = 0, maxWikisSum = 0;
+      let mostViewedItem = null;
+      let mostUsedItem = null;
 
       for (const item of allItems) {
         for (const cat of (item.topic_categories || [])) {
           catCounts.set(cat, (catCounts.get(cat) || 0) + 1);
         }
         const yr = item.upload_year || (item.upload_date || '').slice(0, 4);
-        if (yr) {
-          yearCounts.set(yr, (yearCounts.get(yr) || 0) + 1);
+        if (yr) yearCounts.set(yr, (yearCounts.get(yr) || 0) + 1);
+
+        if (item.upload_date && item.upload_date.length === 10) {
+          dayCounts.set(item.upload_date, (dayCounts.get(item.upload_date) || 0) + 1);
         }
-        if ((item.assessments || []).length > 0) {
+
+        const aList = item.assessments || [];
+        if (aList.length > 0) {
           assessedTotal++;
+          if (aList.includes('featured')) fi++;
+          if (aList.includes('quality')) qi++;
+          if (aList.includes('valued')) vi++;
+        }
+
+        if (item.views_24m !== undefined) {
+          checkedCount++;
+          totalViews += Number(item.views_24m || 0);
+          if (!mostViewedItem || (item.views_24m || 0) > (mostViewedItem.views_24m || 0)) {
+            mostViewedItem = item;
+          }
+        }
+        if (item.usage_count > 0) {
+          usedFiles++;
+          maxWikisSum += Number(item.wiki_count || 0);
+          if (!mostUsedItem || (item.usage_count || 0) > (mostUsedItem.usage_count || 0)) {
+            mostUsedItem = item;
+          }
         }
       }
 
       cachedTopicCounts = Array.from(catCounts.entries()).sort((a, b) => b[1] - a[1]);
       cachedYearCounts = Array.from(yearCounts.entries()).sort((a, b) => b[0].localeCompare(a[0]));
+      cachedStreakStats = computeStreakStats(dayCounts);
 
-      document.getElementById('statTotalLoaded').textContent = allItems.length.toLocaleString();
-      document.getElementById('statCategories').textContent = cachedTopicCounts.length.toLocaleString();
-      document.getElementById('statAssessed').textContent = assessedTotal.toLocaleString();
+      // Keep Total Images updated with exact loaded live count when all chunks done
+      if (!nextContinueCursor && allItems.length > 0) {
+        document.getElementById('kpiTotalImages').textContent = allItems.length.toLocaleString();
+        const created = currentUser?.total_files_created;
+        const deleted = currentUser?.deleted_files;
+        if (created !== null && created !== undefined) {
+          document.getElementById('kpiTotalImagesSub').textContent = `${created.toLocaleString()} created • ${deleted || 0} deleted`;
+        } else {
+          document.getElementById('kpiTotalImagesSub').textContent = `${cachedStreakStats.activeDays} active upload days`;
+        }
+      }
 
-      // Update Year Filter Dropdown preserving active selection
+      document.getElementById('kpiAssessed').textContent = assessedTotal.toLocaleString();
+      document.getElementById('kpiAssessedSub').textContent = `FI: ${fi} • QI: ${qi} • VI: ${vi}`;
+
+      document.getElementById('kpiStreak').textContent = `${cachedStreakStats.longest}d`;
+      const bestTxt = cachedStreakStats.bestDay ? `Best: ${cachedStreakStats.bestDay.count}/day` : '';
+      document.getElementById('kpiStreakSub').textContent = `Current: ${cachedStreakStats.current}d${bestTxt ? ' • ' + bestTxt : ''}`;
+
+      if (checkedCount > 0) {
+        document.getElementById('kpiViews').textContent = fmtNum(totalViews);
+        document.getElementById('kpiViewsSub').textContent = `${usedFiles} used in ${checkedCount} checked`;
+      }
+
+      document.getElementById('statCategoriesBadge').textContent = cachedTopicCounts.length.toLocaleString();
+
+      renderImpactSpotlight(mostViewedItem, mostUsedItem, cachedStreakStats);
+
+      // Update Year Filter Dropdown
       const yearSel = document.getElementById('yearFilterSelect');
       const prevYear = yearSel.value;
       yearSel.innerHTML = '<option value="">Year: All</option>' + cachedYearCounts.map(([yr, cnt]) =>
@@ -789,7 +1010,7 @@
         bar.innerHTML = '<span class="text-muted">No topic categories detected yet.</span>';
       } else {
         const allBtn = `<button type="button" class="cat-chip-btn ${activeCategoryFilter === '' ? 'active' : ''}" data-cat="" onclick="toggleCategoryFilter(this.dataset.cat)">All (${allItems.length})</button>`;
-        const chips = cachedTopicCounts.slice(0, 12).map(([cat, cnt]) => {
+        const chips = cachedTopicCounts.slice(0, 11).map(([cat, cnt]) => {
           const isAct = activeCategoryFilter.toLowerCase() === cat.toLowerCase();
           return `<button type="button" class="cat-chip-btn ${isAct ? 'active' : ''}" data-cat="${escapeHtml(cat)}" onclick="toggleCategoryFilter(this.dataset.cat)">${escapeHtml(cat)} (${cnt})</button>`;
         });
@@ -799,6 +1020,71 @@
       if (!document.getElementById('analyticsDrawer').classList.contains('d-none')) {
         renderAnalyticsDrawer();
       }
+    }
+
+    function renderImpactSpotlight(mostViewed, mostUsed, streak) {
+      const strip = document.getElementById('impactSpotlight');
+      if (!allItems.length) {
+        strip.classList.add('d-none');
+        return;
+      }
+      strip.classList.remove('d-none');
+
+      const mvBox = document.getElementById('spotMostViewed');
+      if (mostViewed && (mostViewed.views_24m || 0) > 0) {
+        const idx = filteredItems.indexOf(mostViewed);
+        mvBox.innerHTML = `
+          <div class="spotlight-item">
+            <img src="${safeHref(mostViewed.thumburl)}" class="spotlight-thumb" alt="" onerror="this.onerror=null;this.src=FALLBACK_SVG" ${idx >= 0 ? `onclick="openModal(${idx})"` : ''}>
+            <div class="min-w-0">
+              <div class="text-muted fw-bold" style="font-size: 0.7rem;">MOST VIEWED (24M)</div>
+              <a href="${safeHref(mostViewed.descriptionurl)}" target="_blank" rel="noopener noreferrer" class="fw-semibold text-decoration-none d-block text-truncate">${escapeHtml(mostViewed.short_title)}</a>
+              <span class="badge bg-info text-dark">${fmtNum(mostViewed.views_24m)} views</span>
+            </div>
+          </div>
+        `;
+      } else {
+        mvBox.innerHTML = `
+          <div class="spotlight-item text-muted">
+            <i class="bi bi-eye fs-5 text-info"></i>
+            <div><div class="fw-bold" style="font-size: 0.7rem;">TOP VIEWED PHOTO</div><div>Click <strong>Check Views &amp; Impact</strong> to scan more batches</div></div>
+          </div>
+        `;
+      }
+
+      const muBox = document.getElementById('spotMostUsed');
+      if (mostUsed && (mostUsed.usage_count || 0) > 0) {
+        const idx = filteredItems.indexOf(mostUsed);
+        muBox.innerHTML = `
+          <div class="spotlight-item">
+            <img src="${safeHref(mostUsed.thumburl)}" class="spotlight-thumb" alt="" onerror="this.onerror=null;this.src=FALLBACK_SVG" ${idx >= 0 ? `onclick="openModal(${idx})"` : ''}>
+            <div class="min-w-0">
+              <div class="text-muted fw-bold" style="font-size: 0.7rem;">HIGHEST WIKI IMPACT</div>
+              <a href="${safeHref(mostUsed.descriptionurl)}" target="_blank" rel="noopener noreferrer" class="fw-semibold text-decoration-none d-block text-truncate">${escapeHtml(mostUsed.short_title)}</a>
+              <span class="badge bg-success">${mostUsed.usage_count} uses across ${mostUsed.wiki_count} wiki(s)</span>
+            </div>
+          </div>
+        `;
+      } else {
+        muBox.innerHTML = `
+          <div class="spotlight-item text-muted">
+            <i class="bi bi-globe2 fs-5 text-success"></i>
+            <div><div class="fw-bold" style="font-size: 0.7rem;">HIGHEST WIKI IMPACT</div><div>No cross-wiki embeds in checked batch yet</div></div>
+          </div>
+        `;
+      }
+
+      const pkBox = document.getElementById('spotPeakActivity');
+      pkBox.innerHTML = `
+        <div class="spotlight-item">
+          <i class="bi bi-award fs-4 text-warning flex-shrink-0"></i>
+          <div class="min-w-0">
+            <div class="text-muted fw-bold" style="font-size: 0.7rem;">STREAK &amp; PEAK UPLOAD DAY</div>
+            <div class="fw-semibold text-truncate">${streak.longest}d streak <span class="text-muted fw-normal">(${escapeHtml(streak.longestRange || '—')})</span></div>
+            <div class="text-muted" style="font-size: 0.74rem;">${streak.bestDay ? `Peak: <strong>${streak.bestDay.count}</strong> photos on ${escapeHtml(streak.bestDay.date)}` : ''}</div>
+          </div>
+        </div>
+      `;
     }
 
     function toggleAnalyticsDrawer() {
@@ -872,6 +1158,12 @@
       applyFiltersAndRender(true);
     }
 
+    function sortByImpact(mode) {
+      const sel = document.getElementById('sortSelect');
+      sel.value = mode;
+      applyFiltersAndRender(true);
+    }
+
     function toggleCategoryFilter(catName) {
       activeCategoryFilter = (activeCategoryFilter.toLowerCase() === catName.toLowerCase()) ? '' : catName;
       rebuildAnalyticsState();
@@ -924,6 +1216,7 @@
         if (curationVal === 'nocat' && (item.topic_categories || []).length > 0) return false;
         if (curationVal === 'nodesc' && (item.description || '').trim().length > 0) return false;
         if (curationVal === 'used' && !(item.usage_count > 0)) return false;
+        if (curationVal === 'hasviews' && !(item.views_24m > 0)) return false;
 
         if (!tokens.length) return true;
         const haystack = `${item.short_title} ${(item.categories || []).join(' ')} ${item.description}`.toLowerCase();
@@ -936,13 +1229,14 @@
         filteredItems.sort((a, b) => (a.short_title || '').localeCompare(b.short_title || ''));
       } else if (sortMode === 'resolution') {
         filteredItems.sort((a, b) => ((b.width * b.height) - (a.width * a.height)));
+      } else if (sortMode === 'views') {
+        filteredItems.sort((a, b) => ((b.views_24m ?? -1) - (a.views_24m ?? -1)) || (b.timestamp || '').localeCompare(a.timestamp || ''));
       } else if (sortMode === 'usage') {
-        filteredItems.sort((a, b) => ((b.usage_count || 0) - (a.usage_count || 0)) || (b.timestamp || '').localeCompare(a.timestamp || ''));
+        filteredItems.sort((a, b) => ((b.usage_count ?? -1) - (a.usage_count ?? -1)) || ((b.views_24m ?? -1) - (a.views_24m ?? -1)));
       } else {
         filteredItems.sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''));
       }
 
-      document.getElementById('statMatching').textContent = filteredItems.length.toLocaleString();
       syncUrlParams();
       renderCurrentPage(tokens);
     }
@@ -954,10 +1248,11 @@
     }
 
     function renderPager(totalPages, startIdx, endIdx) {
+      const matchBadge = `<span class="badge bg-success-subtle text-success-emphasis border border-success-subtle me-2">${filteredItems.length.toLocaleString()} matching</span>`;
       const html = totalPages <= 1
-        ? `<div>Showing <strong>${filteredItems.length}</strong> photo(s)</div><div></div>`
+        ? `<div>${matchBadge}Showing all <strong>${filteredItems.length}</strong> photo(s)</div><div></div>`
         : `
-          <div>Showing <strong>${startIdx + 1}&ndash;${endIdx}</strong> of <strong>${filteredItems.length}</strong> matching photo(s)</div>
+          <div>${matchBadge}Showing <strong>${startIdx + 1}&ndash;${endIdx}</strong> of <strong>${filteredItems.length}</strong></div>
           <div class="btn-group btn-group-sm">
             <button type="button" class="btn btn-outline-secondary" ${currentPage <= 1 ? 'disabled' : ''} onclick="goToPage(${currentPage - 1})">&laquo; Prev</button>
             <button type="button" class="btn btn-outline-secondary disabled">Page ${currentPage} of ${totalPages}</button>
@@ -978,12 +1273,15 @@
       }).join('');
     }
 
-    function _usageBadge(item) {
-      if (item.usage_count === undefined) return '';
-      if (item.usage_count > 0) {
-        return `<span class="badge bg-info text-dark usage-badge shadow-sm" title="Used across ${item.wiki_count || 1} Wikimedia wiki(s)"><i class="bi bi-globe2 me-1"></i>${item.usage_count} use${item.usage_count > 1 ? 's' : ''}</span>`;
+    function _impactBadges(item) {
+      const parts = [];
+      if (item.views_24m !== undefined) {
+        parts.push(`<span class="badge bg-dark bg-opacity-75 text-light shadow-sm" style="font-size: 0.67rem;" title="24-month Wikimedia Mediarequests views"><i class="bi bi-eye me-1"></i>${fmtNum(item.views_24m)}</span>`);
       }
-      return '';
+      if (item.usage_count > 0) {
+        parts.push(`<span class="badge bg-info text-dark shadow-sm" style="font-size: 0.67rem;" title="Used across ${item.wiki_count || 1} Wikimedia wiki(s)"><i class="bi bi-globe2 me-1"></i>${item.usage_count} use${item.usage_count > 1 ? 's' : ''}</span>`);
+      }
+      return parts.length ? `<div class="impact-stack">${parts.join('')}</div>` : '';
     }
 
     function renderCurrentPage(passedTokens) {
@@ -1018,9 +1316,10 @@
                     <th style="width: 78px;">Photo</th>
                     <th>Filename &amp; Description</th>
                     <th>Categories</th>
+                    <th style="width: 96px;">Views (24m)</th>
                     <th style="width: 96px;">Wiki Uses</th>
-                    <th style="width: 105px;">Date</th>
-                    <th style="width: 110px;">Resolution</th>
+                    <th style="width: 100px;">Date</th>
+                    <th style="width: 104px;">Size</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1029,9 +1328,12 @@
                     const cats = (it.topic_categories || []).slice(0, 4).map(c =>
                       `<span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle me-1 mb-1">${highlightText(c, tokens)}</span>`
                     ).join('');
+                    const viewCell = it.views_24m === undefined
+                      ? '<span class="text-muted">—</span>'
+                      : `<span class="fw-semibold">${fmtNum(it.views_24m)}</span>`;
                     const useCell = it.usage_count === undefined
                       ? '<span class="text-muted">—</span>'
-                      : (it.usage_count > 0 ? `<span class="badge bg-info text-dark">${it.usage_count} (${it.wiki_count} wiki)</span>` : '<span class="text-muted">0</span>');
+                      : (it.usage_count > 0 ? `<span class="badge bg-info text-dark">${it.usage_count} (${it.wiki_count}w)</span>` : '<span class="text-muted">0</span>');
                     return `
                       <tr>
                         <td>
@@ -1042,6 +1344,7 @@
                           ${it.description ? `<div class="text-muted line-clamp-2 mt-1">${highlightText(it.description, tokens)}</div>` : ''}
                         </td>
                         <td>${cats || '<span class="text-muted">—</span>'}</td>
+                        <td>${viewCell}</td>
                         <td>${useCell}</td>
                         <td>${escapeHtml(it.upload_date)}</td>
                         <td>${it.width}&times;${it.height}</td>
@@ -1067,7 +1370,7 @@
               <div class="photo-card">
                 <div class="thumb-wrap" onclick="openModal(${globalIdx})">
                   ${_assessmentBadges(it.assessments)}
-                  ${_usageBadge(it)}
+                  ${_impactBadges(it)}
                   <img src="${safeHref(it.thumburl)}" loading="lazy" alt="${escapeHtml(it.short_title)}" onerror="this.onerror=null;this.src=FALLBACK_SVG">
                   <span class="res-badge">${it.width}&times;${it.height}</span>
                 </div>
@@ -1089,50 +1392,59 @@
       `;
     }
 
-    async function checkVisibleWikiImpact() {
-      if (!filteredItems.length) return;
-      const btn = document.getElementById('checkUsageBtn');
-      const perVal = document.getElementById('perPageSelect')?.value || '200';
-      const pageSize = Math.min(500, Math.max(20, parseInt(perVal, 10) || 200));
-      const startIdx = (currentPage - 1) * pageSize;
-      const batch = filteredItems.slice(startIdx, startIdx + Math.min(100, pageSize));
-      const titles = batch.filter(it => it.usage_count === undefined).map(it => it.title);
-
-      if (!titles.length) {
-        btn.innerHTML = '<i class="bi bi-check2-circle me-1"></i>Impact Checked';
-        setTimeout(() => { btn.innerHTML = '<i class="bi bi-globe2 me-1"></i>Check Wiki Impact'; }, 1800);
-        return;
-      }
-
-      btn.disabled = true;
-      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Checking...';
+    async function runImpactLookupForBatch(batchItems, tokenAtStart) {
+      if (!batchItems.length) return;
+      const payloadItems = batchItems.slice(0, 40).map(it => ({ title: it.title, url: it.url }));
       try {
-        const res = await fetch('/api/global-usage', {
+        const res = await fetch('/api/impact-stats', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ titles }),
+          body: JSON.stringify({ items: payloadItems }),
+          signal: activeAbortCtrl ? activeAbortCtrl.signal : undefined,
         });
         const data = await res.json();
-        if (!res.ok || !data.success) throw new Error(data.error || 'Usage lookup failed.');
-        const usageMap = data.usage || {};
+        if (!res.ok || !data.success || tokenAtStart !== fetchAbortToken) return;
+        const impactMap = data.impact || {};
+        const checkedSet = new Set(payloadItems.map(x => x.title));
         for (const it of allItems) {
-          const info = usageMap[it.title];
+          const info = impactMap[it.title];
           if (info) {
             it.usage_count = info.usage_count || 0;
             it.wiki_count = info.wiki_count || 0;
             it.usages = info.usages || [];
-          } else if (titles.includes(it.title)) {
+            it.views_24m = info.views_24m || 0;
+            it.views_last_month = info.views_last_month || 0;
+          } else if (checkedSet.has(it.title)) {
             it.usage_count = 0;
             it.wiki_count = 0;
             it.usages = [];
+            it.views_24m = 0;
+            it.views_last_month = 0;
           }
         }
+        rebuildAnalyticsState();
         applyFiltersAndRender(false);
-      } catch (err) {
-        showError(err?.message || 'Could not check Wikipedia usage.');
+      } catch (e) {}
+    }
+
+    async function checkNextImpactBatch() {
+      if (!filteredItems.length) return;
+      const btn = document.getElementById('checkUsageBtn');
+      const unchecked = filteredItems.filter(it => it.views_24m === undefined).slice(0, 40);
+      if (!unchecked.length) {
+        btn.innerHTML = '<i class="bi bi-check2-circle me-1"></i>All Filtered Checked';
+        setTimeout(() => { btn.innerHTML = '<i class="bi bi-graph-up-arrow me-1"></i>Check Views &amp; Impact (Next 40)'; }, 1800);
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span>Checking ${unchecked.length}...`;
+      const token = fetchAbortToken;
+      try {
+        await runImpactLookupForBatch(unchecked, token);
       } finally {
         btn.disabled = false;
-        btn.innerHTML = '<i class="bi bi-globe2 me-1"></i>Check Wiki Impact';
+        btn.innerHTML = '<i class="bi bi-graph-up-arrow me-1"></i>Check Views &amp; Impact (Next 40)';
       }
     }
 
@@ -1149,6 +1461,10 @@
         `<button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 me-1 mb-1" data-bs-dismiss="modal" data-cat="${escapeHtml(c)}" onclick="toggleCategoryFilter(this.dataset.cat)">Category:${escapeHtml(c)}</button>`
       ).join('');
 
+      const viewsHtml = it.views_24m !== undefined
+        ? `<div class="alert alert-info py-2 px-3 small mb-2"><strong>Wikimedia Image Views:</strong> ${Number(it.views_24m).toLocaleString()} (last 24 months) &bull; Last month: ${Number(it.views_last_month || 0).toLocaleString()} &bull; Cross-wiki embeds: ${it.usage_count || 0}</div>`
+        : '';
+
       let usageHtml = '';
       if (it.usage_count > 0 && Array.isArray(it.usages)) {
         usageHtml = `<div class="mt-2"><strong>Global Wiki Usage (${it.usage_count}):</strong><ul class="mb-0 mt-1 ps-3">${
@@ -1157,6 +1473,7 @@
       }
 
       document.getElementById('modalMetaBody').innerHTML = `
+        ${viewsHtml}
         <div class="mb-2"><strong>Description:</strong> ${escapeHtml(it.description || '—')}</div>
         <div class="row g-2 mb-2">
           <div class="col-sm-4"><strong>Upload Date:</strong> ${escapeHtml(it.upload_date)}</div>
@@ -1221,7 +1538,7 @@
 
     function exportCsv() {
       if (!filteredItems.length) return;
-      const header = ['Filename', 'Upload Date', 'EXIF Date', 'Width', 'Height', 'Size Bytes', 'Topic Categories', 'Wiki Uses', 'Description', 'Commons URL'];
+      const header = ['Filename', 'Upload Date', 'EXIF Date', 'Width', 'Height', 'Size Bytes', 'Topic Categories', 'Views 24m', 'Wiki Uses', 'Description', 'Commons URL'];
       const rows = [header.map(_csvCell).join(',')];
       filteredItems.forEach(it => {
         rows.push([
@@ -1232,6 +1549,7 @@
           it.height,
           it.size,
           (it.topic_categories || it.categories || []).join('; '),
+          it.views_24m ?? '',
           it.usage_count ?? '',
           it.description,
           it.descriptionurl,
@@ -1247,7 +1565,7 @@
     function exportJson() {
       if (!filteredItems.length) return;
       _triggerDownload(
-        JSON.stringify({ tool: 'CommonsFolio', user: currentUser, total_exported: filteredItems.length, topic_breakdown: cachedTopicCounts, items: filteredItems }, null, 2),
+        JSON.stringify({ tool: 'CommonsFolio', user: currentUser, streak: cachedStreakStats, total_exported: filteredItems.length, topic_breakdown: cachedTopicCounts, items: filteredItems }, null, 2),
         `commonsfolio_${(currentUser?.username || 'user').replace(/\s+/g, '_')}.json`,
         'application/json;charset=utf-8;'
       );

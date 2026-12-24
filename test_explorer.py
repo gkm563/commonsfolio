@@ -16,18 +16,64 @@ from http.server import ThreadingHTTPServer
 from unittest.mock import MagicMock, patch
 
 from app import ExplorerHandler, app as wsgi_app, resolve_safe_static_path
-from core.commons_explorer import CommonsFolioClient, normalize_username
+from core.commons_explorer import CommonsFolioClient, _format_tenure, normalize_username
 
 
 class TestCommonsFolio(unittest.TestCase):
-    def test_username_normalization(self):
+    def test_username_normalization_and_tenure(self):
         self.assertEqual(normalize_username("gkm563"), "Gkm563")
         self.assertEqual(normalize_username("User:Suyash.dwivedi"), "Suyash.dwivedi")
         self.assertEqual(normalize_username("John_Doe"), "John Doe")
+        self.assertTrue(len(_format_tenure("2020-01-15")) > 0)
         with self.assertRaises(ValueError):
             normalize_username("")
         with self.assertRaises(ValueError):
             normalize_username("Bad<User>")
+
+    def test_fetch_user_info_merges_mediawiki_and_xtools(self):
+        client = CommonsFolioClient()
+
+        def mock_get(url, params=None, timeout=15):
+            r = MagicMock()
+            r.ok = True
+            r.status_code = 200
+            r.raise_for_status.return_value = None
+            if "simple_editcount" in url:
+                r.json.return_value = {"live_edit_count": 3665, "deleted_edit_count": 30}
+            elif "pages_count" in url:
+                r.json.return_value = {"counts": {"6": {"count": 1896, "deleted": 24}}}
+            elif "log_counts" in url:
+                r.json.return_value = {"log_counts": {"upload-upload": 1896, "upload-overwrite": 1, "thanks-thank": 5}}
+            elif params and params.get("meta") == "globaluserinfo":
+                r.json.return_value = {"query": {"globaluserinfo": {"editcount": 4459, "home": "metawiki"}}}
+            else:
+                r.json.return_value = {
+                    "query": {
+                        "users": [
+                            {
+                                "userid": 14177423,
+                                "name": "Gkm563",
+                                "editcount": 3678,
+                                "registration": "2025-11-12T10:00:00Z",
+                                "groups": ["*", "user", "autoconfirmed"],
+                            }
+                        ]
+                    }
+                }
+            return r
+
+        with patch.object(client.session, "get", side_effect=mock_get):
+            info = client.fetch_user_info("gkm563")
+
+        self.assertEqual(info["username"], "Gkm563")
+        self.assertEqual(info["userid"], 14177423)
+        self.assertEqual(info["total_contributions"], 3695)
+        self.assertEqual(info["global_editcount"], 4459)
+        self.assertEqual(info["total_files_created"], 1896)
+        self.assertEqual(info["deleted_files"], 24)
+        self.assertEqual(info["live_files_estimate"], 1872)
+        self.assertEqual(info["thanks_received"], 5)
+        self.assertTrue(len(info["tenure_text"]) > 0)
 
     def test_fetch_uploads_chunk_parses_metadata_year_and_categories(self):
         client = CommonsFolioClient()
@@ -43,7 +89,7 @@ class TestCommonsFolio(unittest.TestCase):
                         "width": 1600,
                         "height": 1200,
                         "mime": "image/jpeg",
-                        "url": "https://upload.wikimedia.org/example.jpg",
+                        "url": "https://upload.wikimedia.org/wikipedia/commons/1/11/IIT_BHU_Lecture_Hall_01.jpg",
                         "descriptionurl": "https://commons.wikimedia.org/wiki/File:IIT_BHU_Lecture_Hall_01.jpg",
                     }
                 ]
@@ -97,34 +143,48 @@ class TestCommonsFolio(unittest.TestCase):
         self.assertIn("Self-published work", item["categories"])
         self.assertEqual(item["assessments"], ["quality"])
 
-    def test_fetch_global_usage_parses_wikis_and_caps_empty(self):
+    def test_fetch_impact_stats_combines_globalusage_and_mediarequests(self):
         client = CommonsFolioClient()
-        self.assertEqual(client.fetch_global_usage([]), {})
+        self.assertEqual(client.fetch_impact_stats([]), {})
 
-        mock_gu = {
-            "query": {
-                "pages": {
-                    "101": {
-                        "pageid": 101,
-                        "title": "File:Example.jpg",
-                        "globalusage": [
-                            {"wiki": "en.wikipedia.org", "title": "Varanasi", "url": "https://en.wikipedia.org/wiki/Varanasi"},
-                            {"wiki": "hi.wikipedia.org", "title": "वाराणसी", "url": "https://hi.wikipedia.org/wiki/वाराणसी"},
-                        ],
+        def mock_get(url, params=None, timeout=15):
+            r = MagicMock()
+            r.ok = True
+            r.status_code = 200
+            r.raise_for_status.return_value = None
+            if "mediarequests" in url:
+                r.json.return_value = {"items": [{"requests": 1200}, {"requests": 350}]}
+            else:
+                r.json.return_value = {
+                    "query": {
+                        "pages": {
+                            "101": {
+                                "pageid": 101,
+                                "title": "File:Raghuvir Yadav.jpg",
+                                "globalusage": [
+                                    {"wiki": "en.wikipedia.org", "title": "Raghuvir Yadav", "url": "https://en.wikipedia.org/wiki/Raghuvir_Yadav"},
+                                    {"wiki": "hi.wikipedia.org", "title": "रघुवीर यादव", "url": "https://hi.wikipedia.org/wiki/रघुवीर_यादव"},
+                                ],
+                            }
+                        }
                     }
                 }
-            }
-        }
-        r = MagicMock()
-        r.json.return_value = mock_gu
-        r.raise_for_status.return_value = None
+            return r
 
-        with patch.object(client.session, "get", return_value=r):
-            out = client.fetch_global_usage(["Example.jpg"])
+        with patch.object(client.session, "get", side_effect=mock_get):
+            out = client.fetch_impact_stats([
+                {
+                    "title": "File:Raghuvir Yadav.jpg",
+                    "url": "https://upload.wikimedia.org/wikipedia/commons/8/87/Raghuvir_Yadav.jpg",
+                }
+            ])
 
-        self.assertIn("File:Example.jpg", out)
-        self.assertEqual(out["File:Example.jpg"]["usage_count"], 2)
-        self.assertEqual(out["File:Example.jpg"]["wiki_count"], 2)
+        self.assertIn("File:Raghuvir Yadav.jpg", out)
+        entry = out["File:Raghuvir Yadav.jpg"]
+        self.assertEqual(entry["usage_count"], 2)
+        self.assertEqual(entry["wiki_count"], 2)
+        self.assertEqual(entry["views_24m"], 1550)
+        self.assertEqual(entry["views_last_month"], 350)
 
     def test_http_wsgi_and_frontend_syntax(self):
         self.assertIsNone(resolve_safe_static_path("/../app.py"))
@@ -132,12 +192,22 @@ class TestCommonsFolio(unittest.TestCase):
 
         with open("static/index.html", encoding="utf-8") as f:
             html = f.read()
-        self.assertIn("CommonsFolio", html)
-        self.assertIn("function escapeHtml(", html)
-        self.assertIn("function safeHref(", html)
-        self.assertIn('id="keywordInput"', html)
-        self.assertIn('id="analyticsDrawer"', html)
-        self.assertIn('id="checkUsageBtn"', html)
+        for token in (
+            "CommonsFolio",
+            "function escapeHtml(",
+            "function safeHref(",
+            "function computeStreakStats(",
+            'id="kpiTotalImages"',
+            'id="kpiContributions"',
+            'id="kpiDeleted"',
+            'id="kpiAssessed"',
+            'id="kpiStreak"',
+            'id="kpiViews"',
+            'id="impactSpotlight"',
+            'id="analyticsDrawer"',
+            'id="checkUsageBtn"',
+        ):
+            self.assertIn(token, html)
 
         if shutil.which("node"):
             scripts = re.findall(r"<script(?:\s+[^>]*)?>(.*?)</script>", html, flags=re.S | re.I)
@@ -153,7 +223,6 @@ class TestCommonsFolio(unittest.TestCase):
                 finally:
                     os.unlink(p)
 
-        # WSGI /api/health check
         captured = {}
         def start_response(status, headers):
             captured["status"] = status
@@ -161,7 +230,6 @@ class TestCommonsFolio(unittest.TestCase):
         self.assertTrue(captured["status"].startswith("200"))
         self.assertEqual(json.loads(wsgi_body.decode("utf-8"))["service"], "CommonsFolio")
 
-        # Local HTTP server check
         srv = ThreadingHTTPServer(("127.0.0.1", 0), ExplorerHandler)
         port = srv.server_address[1]
         t = threading.Thread(target=srv.serve_forever, daemon=True)
@@ -177,14 +245,14 @@ class TestCommonsFolio(unittest.TestCase):
             ctx.exception.close()
 
             req = urllib.request.Request(
-                f"http://127.0.0.1:{port}/api/global-usage",
-                data=b'{"titles":[]}',
+                f"http://127.0.0.1:{port}/api/impact-stats",
+                data=b'{"items":[]}',
                 headers={"Content-Type": "application/json"},
                 method="POST",
             )
             with urllib.request.urlopen(req, timeout=3) as r:
                 self.assertEqual(r.status, 200)
-                self.assertEqual(json.loads(r.read().decode("utf-8"))["usage"], {})
+                self.assertEqual(json.loads(r.read().decode("utf-8"))["impact"], {})
         finally:
             srv.shutdown()
             srv.server_close()

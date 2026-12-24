@@ -1,24 +1,28 @@
 """
 CommonsFolio Wikimedia Commons Client.
-Fetches a contributor's uploaded files in fast 200-item batches via MediaWiki
-`list=allimages` (exact `aicontinue` pagination) + parallel 50-title
-`prop=imageinfo` metadata enrichment (`ImageDescription`, `Categories`,
-`DateTimeOriginal`, `Assessments`, `thumburl`) and on-demand `prop=globalusage`
-impact lookups in a polite, Toolforge-safe way with automatic retries.
+Fetches a contributor's profile (User ID, tenure, contributions, deleted files
+via MediaWiki + XTools APIs), fast parallel upload batches (`list=allimages` +
+`prop=imageinfo`), cross-wiki usage (`prop=globalusage`), and real Wikimedia
+Mediarequests image view analytics (`agent=user`, 24-month window).
 """
 
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 import html
 import re
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
+import urllib.parse
 
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 COMMONS_API_URL = "https://commons.wikimedia.org/w/api.php"
+XTOOLS_API_BASE = "https://xtools.wmcloud.org/api/user"
+MEDIAREQ_BASE = "https://wikimedia.org/api/rest_v1/metrics/mediarequests/per-file/all-referers/user"
+
 USER_AGENT = (
-    "CommonsFolio/1.0 "
+    "CommonsFolio/1.1 "
     "(https://commonsfolio.toolforge.org; https://meta.wikimedia.org/wiki/User:Gkm563) "
     f"python-requests/{requests.__version__}"
 )
@@ -123,8 +127,27 @@ def _mime_short(mime: str) -> str:
     return (mime.split("/")[-1].upper() if "/" in m else "FILE")[:8]
 
 
+def _format_tenure(iso_reg: str) -> str:
+    """Computes human-readable tenure on Wikimedia Commons from ISO registration timestamp."""
+    if not iso_reg:
+        return ""
+    try:
+        reg_dt = datetime.strptime(iso_reg[:10], "%Y-%m-%d").replace(tzinfo=timezone.utc)
+        now_dt = datetime.now(timezone.utc)
+        days = max(0, (now_dt - reg_dt).days)
+        years, rem_days = divmod(days, 365)
+        months = rem_days // 30
+        if years >= 1:
+            return f"{years} yr{'s' if years > 1 else ''}" + (f" {months} mo" if months else "")
+        if months >= 1:
+            return f"{months} mo{'s' if months > 1 else ''}"
+        return f"{days} day{'s' if days != 1 else ''}"
+    except Exception:
+        return ""
+
+
 class CommonsUserExplorer:
-    """Thread-safe, retry-hardened client for exploring a Wikimedia Commons contributor's uploads."""
+    """Thread-safe, retry-hardened client for CommonsFolio portfolio, impact, and views."""
 
     def __init__(self, api_url: str = COMMONS_API_URL):
         self.api_url = api_url
@@ -138,29 +161,40 @@ class CommonsUserExplorer:
             allowed_methods=("GET",),
             respect_retry_after_header=True,
         )
-        adapter = HTTPAdapter(max_retries=retry, pool_connections=8, pool_maxsize=8)
+        adapter = HTTPAdapter(max_retries=retry, pool_connections=12, pool_maxsize=12)
         self.session.mount("https://", adapter)
         self.session.mount("http://", adapter)
         self.session.headers.update({"User-Agent": USER_AGENT})
 
-    def _api_get_json(self, params: Dict[str, Any], timeout: int = 20) -> Dict[str, Any]:
-        resp = self.session.get(self.api_url, params=params, timeout=timeout)
+    def _api_get_json(self, url: str, params: Optional[Dict[str, Any]] = None, timeout: int = 20) -> Dict[str, Any]:
+        resp = self.session.get(url, params=params, timeout=timeout)
         resp.raise_for_status()
         try:
             payload = resp.json()
         except ValueError as exc:
-            raise RuntimeError("Wikimedia Commons returned an unexpected non-JSON response.") from exc
+            raise RuntimeError("Wikimedia returned an unexpected non-JSON response.") from exc
         if not isinstance(payload, dict):
-            raise RuntimeError("Wikimedia Commons returned an invalid response structure.")
+            raise RuntimeError("Wikimedia returned an invalid response structure.")
         if "error" in payload:
             err = payload["error"]
             raise RuntimeError(err.get("info") or err.get("code") or "Wikimedia API error.")
         return payload
 
+    def _optional_get_json(self, url: str, params: Optional[Dict[str, Any]] = None, timeout: int = 6) -> Optional[Dict[str, Any]]:
+        try:
+            resp = self.session.get(url, params=params, timeout=timeout)
+            if not resp.ok:
+                return None
+            data = resp.json()
+            return data if isinstance(data, dict) else None
+        except Exception:
+            return None
+
     def fetch_user_info(self, raw_username: str) -> Dict[str, Any]:
         username = normalize_username(raw_username)
         payload = self._api_get_json(
-            {
+            self.api_url,
+            params={
                 "action": "query",
                 "list": "users",
                 "ususers": username,
@@ -175,12 +209,85 @@ class CommonsUserExplorer:
         u = users[0]
         if u.get("missing") is not None or u.get("invalid") is not None:
             raise ValueError(f"User '{username}' does not exist on Wikimedia Commons.")
+
         canon = u.get("name") or username
+        encoded_user = urllib.parse.quote(canon, safe="")
+
+        # Enrich concurrently with global edits + XTools deleted/live/log stats (non-fatal if unavailable)
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            f_global = pool.submit(
+                self._optional_get_json,
+                self.api_url,
+                {"action": "query", "meta": "globaluserinfo", "guiuser": canon, "guiprop": "editcount", "format": "json"},
+                6,
+            )
+            f_simple = pool.submit(
+                self._optional_get_json,
+                f"{XTOOLS_API_BASE}/simple_editcount/commons.wikimedia.org/{encoded_user}",
+                None,
+                7,
+            )
+            f_pages = pool.submit(
+                self._optional_get_json,
+                f"{XTOOLS_API_BASE}/pages_count/commons.wikimedia.org/{encoded_user}/6",
+                None,
+                7,
+            )
+            f_logs = pool.submit(
+                self._optional_get_json,
+                f"{XTOOLS_API_BASE}/log_counts/commons.wikimedia.org/{encoded_user}",
+                None,
+                7,
+            )
+            global_res = f_global.result()
+            simple_res = f_simple.result()
+            pages_res = f_pages.result()
+            logs_res = f_logs.result()
+
+        reg_full = u.get("registration") or ""
+        reg_date = reg_full[:10]
+        commons_edits = int(u.get("editcount") or 0)
+        global_info = (global_res or {}).get("query", {}).get("globaluserinfo") or {}
+        global_edits = global_info.get("editcount")
+        home_wiki = global_info.get("home") or ""
+
+        live_edits = (simple_res or {}).get("live_edit_count")
+        deleted_edits = (simple_res or {}).get("deleted_edit_count")
+        if live_edits is not None and deleted_edits is not None:
+            total_contribs = int(live_edits) + int(deleted_edits)
+        else:
+            total_contribs = commons_edits
+
+        ns6 = ((pages_res or {}).get("counts") or {}).get("6") or {}
+        total_files_created = ns6.get("count")
+        deleted_files = ns6.get("deleted")
+        live_files_est = (
+            max(0, int(total_files_created) - int(deleted_files or 0))
+            if total_files_created is not None
+            else None
+        )
+
+        log_counts = (logs_res or {}).get("log_counts") or {}
+        upload_logs = log_counts.get("upload-upload")
+        overwrite_logs = log_counts.get("upload-overwrite")
+        thanks_received = log_counts.get("thanks-thank")
+
         return {
             "username": canon,
             "userid": u.get("userid"),
-            "editcount": u.get("editcount", 0),
-            "registration": (u.get("registration") or "")[:10],
+            "editcount": commons_edits,
+            "total_contributions": total_contribs,
+            "deleted_edits": deleted_edits,
+            "global_editcount": global_edits,
+            "home_wiki": home_wiki,
+            "total_files_created": total_files_created,
+            "deleted_files": deleted_files,
+            "live_files_estimate": live_files_est,
+            "upload_logs": upload_logs,
+            "overwrite_logs": overwrite_logs,
+            "thanks_received": thanks_received,
+            "registration": reg_date,
+            "tenure_text": _format_tenure(reg_date),
             "groups": [g for g in (u.get("groups") or []) if g not in ("*", "user")],
             "user_page_url": f"https://commons.wikimedia.org/wiki/User:{canon.replace(' ', '_')}",
             "list_files_url": f"https://commons.wikimedia.org/wiki/Special:ListFiles/{canon.replace(' ', '_')}",
@@ -191,7 +298,8 @@ class CommonsUserExplorer:
             return {}
         try:
             payload = self._api_get_json(
-                {
+                self.api_url,
+                params={
                     "action": "query",
                     "titles": "|".join(titles_chunk),
                     "prop": "imageinfo",
@@ -225,11 +333,11 @@ class CommonsUserExplorer:
         self,
         raw_username: str,
         gaicontinue: str = "",
-        limit: int = 200,
+        limit: int = 250,
         thumb_width: int = 360,
     ) -> Dict[str, Any]:
         username = normalize_username(raw_username)
-        safe_limit = max(20, min(500, int(limit or 200)))
+        safe_limit = max(20, min(500, int(limit or 250)))
         safe_thumb = max(160, min(640, int(thumb_width or 360)))
 
         params: Dict[str, Any] = {
@@ -245,7 +353,7 @@ class CommonsUserExplorer:
         if gaicontinue:
             params["aicontinue"] = gaicontinue
 
-        payload = self._api_get_json(params, timeout=25)
+        payload = self._api_get_json(self.api_url, params=params, timeout=25)
         raw_imgs = (payload.get("query") or {}).get("allimages") or []
         next_cont = (payload.get("continue") or {}).get("aicontinue") or ""
 
@@ -259,7 +367,7 @@ class CommonsUserExplorer:
         if len(chunks) == 1:
             enriched_map.update(self._enrich_metadata_batch(chunks[0], safe_thumb))
         elif chunks:
-            with ThreadPoolExecutor(max_workers=min(4, len(chunks))) as pool:
+            with ThreadPoolExecutor(max_workers=min(5, len(chunks))) as pool:
                 for batch_res in pool.map(lambda ch: self._enrich_metadata_batch(ch, safe_thumb), chunks):
                     enriched_map.update(batch_res)
 
@@ -321,7 +429,8 @@ class CommonsUserExplorer:
             return {}
         try:
             payload = self._api_get_json(
-                {
+                self.api_url,
+                params={
                     "action": "query",
                     "titles": "|".join(titles_chunk),
                     "prop": "globalusage",
@@ -385,6 +494,85 @@ class CommonsUserExplorer:
                 for batch_res in pool.map(self._fetch_global_usage_batch, chunks):
                     results.update(batch_res)
         return results
+
+    def _fetch_single_file_views(self, file_url: str, start_ymd: str, end_ymd: str) -> Dict[str, int]:
+        """Fetches 24-month human image views via Wikimedia Mediarequests API."""
+        if not file_url:
+            return {"views_24m": 0, "views_last_month": 0}
+        try:
+            parsed = urllib.parse.urlparse(file_url)
+            if parsed.netloc not in ("upload.wikimedia.org", "") or "/commons/" not in parsed.path:
+                return {"views_24m": 0, "views_last_month": 0}
+            enc_path = urllib.parse.quote(parsed.path, safe="")
+            resp = self.session.get(
+                f"{MEDIAREQ_BASE}/{enc_path}/monthly/{start_ymd}/{end_ymd}",
+                timeout=8,
+            )
+            if resp.status_code == 404 or not resp.ok:
+                return {"views_24m": 0, "views_last_month": 0}
+            items = (resp.json() or {}).get("items") or []
+            total = sum(int(m.get("requests") or 0) for m in items)
+            last_m = int(items[-1].get("requests") or 0) if items else 0
+            return {"views_24m": total, "views_last_month": last_m}
+        except Exception:
+            return {"views_24m": 0, "views_last_month": 0}
+
+    def fetch_impact_stats(self, raw_items: List[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
+        """
+        Fetches cross-wiki usage (`globalusage`) AND 24-month Wikimedia image views
+        (`mediarequests` user traffic) concurrently for up to 40 files cleanly.
+        """
+        normalized: List[Dict[str, str]] = []
+        seen = set()
+        for entry in (raw_items or []):
+            if not isinstance(entry, dict):
+                continue
+            title = str(entry.get("title") or "").strip()
+            url = str(entry.get("url") or "").strip()
+            if not title:
+                continue
+            if not title.lower().startswith("file:"):
+                title = f"File:{title}"
+            if len(title) > 255 or title in seen:
+                continue
+            seen.add(title)
+            normalized.append({"title": title, "url": url})
+            if len(normalized) >= 40:
+                break
+
+        if not normalized:
+            return {}
+
+        now_dt = datetime.now(timezone.utc)
+        end_ymd = now_dt.strftime("%Y%m%d00")
+        start_ymd = (now_dt - timedelta(days=730)).replace(day=1).strftime("%Y%m%d00")
+
+        titles = [x["title"] for x in normalized]
+        gu_chunks = [titles[i : i + 25] for i in range(0, len(titles), 25)]
+
+        gu_map: Dict[str, Dict[str, Any]] = {}
+        views_map: Dict[str, Dict[str, int]] = {}
+
+        with ThreadPoolExecutor(max_workers=10) as pool:
+            gu_futures = [pool.submit(self._fetch_global_usage_batch, ch) for ch in gu_chunks]
+            view_futures = {
+                x["title"]: pool.submit(self._fetch_single_file_views, x["url"], start_ymd, end_ymd)
+                for x in normalized
+            }
+            for f in gu_futures:
+                gu_map.update(f.result())
+            for title, f in view_futures.items():
+                views_map[title] = f.result()
+
+        combined: Dict[str, Dict[str, Any]] = {}
+        for title in titles:
+            gu = gu_map.get(title, {"usage_count": 0, "wiki_count": 0, "usages": []})
+            vw = views_map.get(title, {"views_24m": 0, "views_last_month": 0})
+            combined[title] = {
+                **gu,
+                **vw,
+            }
+        return combined
 
 
 CommonsFolioClient = CommonsUserExplorer

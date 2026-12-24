@@ -101,7 +101,7 @@ def _handle_api_get(path: str, query: Dict[str, list]) -> tuple:
 
 def _handle_api_post(path: str, raw_body: bytes) -> tuple:
     clean_path = path.rstrip("/")
-    if clean_path not in ("/api/global-usage", "/api/global-usage.py"):
+    if clean_path not in ("/api/global-usage", "/api/global-usage.py", "/api/impact-stats", "/api/impact-stats.py"):
         return 404, {"success": False, "error": "Not Found"}
 
     try:
@@ -109,7 +109,23 @@ def _handle_api_post(path: str, raw_body: bytes) -> tuple:
     except Exception:
         return 400, {"success": False, "error": "Invalid JSON body."}
 
-    if not isinstance(payload, dict) or not isinstance(payload.get("titles"), list):
+    if not isinstance(payload, dict):
+        return 400, {"success": False, "error": "Invalid JSON payload."}
+
+    if clean_path in ("/api/impact-stats", "/api/impact-stats.py"):
+        items = payload.get("items")
+        if not isinstance(items, list):
+            return 400, {"success": False, "error": "Request must include an 'items' array."}
+        if not items:
+            return 200, {"success": True, "impact": {}}
+        try:
+            impact = explorer.fetch_impact_stats(items)
+            return 200, {"success": True, "impact": impact}
+        except Exception as exc:
+            logger.exception("Error fetching impact stats: %s", exc)
+            return 502, {"success": False, "error": "Could not fetch image views and usage stats."}
+
+    if not isinstance(payload.get("titles"), list):
         return 400, {"success": False, "error": "Request must include a 'titles' array."}
 
     titles = payload["titles"]
