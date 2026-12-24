@@ -1,0 +1,22 @@
+{
+  "name": "CommonsFolio — Wikimedia Commons Portfolio & Analytics",
+  "short_name": "CommonsFolio",
+  "description": "Fast Wikimedia Commons profile viewer, contribution analytics, upload streak tracker, image views, and cross-wiki impact explorer by Gautam Kumar Maurya (Gkm563).",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f3f6fb",
+  "theme_color": "#3366cc",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
