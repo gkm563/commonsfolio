@@ -693,8 +693,10 @@
               <div id="topicBreakdownList" class="border rounded p-2" style="max-height: 240px; overflow-y: auto;"></div>
             </div>
             <div class="col-lg-5">
-              <div class="fw-bold small mb-2"><i class="bi bi-calendar-range-fill text-success me-1"></i>Uploads by Year</div>
-              <div id="yearBreakdownList" class="border rounded p-2" style="max-height: 240px; overflow-y: auto;"></div>
+              <div class="fw-bold small mb-2"><i class="bi bi-calendar-range-fill text-success me-1"></i>Uploads by Year &amp; Month</div>
+              <div id="yearBreakdownList" class="border rounded p-2 mb-2" style="max-height: 118px; overflow-y: auto;"></div>
+              <div id="monthBreakdownList" class="border rounded p-2 mb-2" style="max-height: 118px; overflow-y: auto;"></div>
+              <div id="wikiBreakdownList" class="d-flex flex-wrap gap-1 align-items-center small"></div>
             </div>
           </div>
         </div>
@@ -796,6 +798,8 @@
     let filteredItems = [];
     let currentUser = null;
     let activeCategoryFilter = '';
+    let activeMonthFilter = '';
+    let activeWikiFilter = '';
     let currentPage = 1;
     let viewMode = 'grid';
     let fetchPaused = false;
@@ -968,6 +972,8 @@
       cachedYearCounts = [];
       if (!keepInitialFilters) {
         activeCategoryFilter = '';
+        activeMonthFilter = '';
+        activeWikiFilter = '';
         document.getElementById('keywordInput').value = '';
         document.getElementById('yearFilterSelect').value = '';
         document.getElementById('curationFilterSelect').value = '';
@@ -1454,6 +1460,59 @@
           `;
         }).join('');
       }
+
+      const monthBox = document.getElementById('monthBreakdownList');
+      if (monthBox) {
+        const monthMap = new Map();
+        const wikiMap = new Map();
+        for (const it of allItems) {
+          const ym = (it.upload_date || '').slice(0, 7);
+          if (ym.length === 7) monthMap.set(ym, (monthMap.get(ym) || 0) + 1);
+          for (const u of (it.usages || [])) {
+            if (u.wiki) wikiMap.set(u.wiki, (wikiMap.get(u.wiki) || 0) + 1);
+          }
+        }
+        const months = Array.from(monthMap.entries()).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 12);
+        if (!months.length) {
+          monthBox.innerHTML = '<div class="text-muted small p-1">No monthly data yet.</div>';
+        } else {
+          const maxM = Math.max(1, ...months.map(x => x[1]));
+          monthBox.innerHTML = months.map(([ym, cnt]) => {
+            const barW = Math.max(4, Math.round((cnt / maxM) * 100));
+            const isAct = activeMonthFilter === ym;
+            return `
+              <div class="analytics-row d-flex align-items-center justify-content-between gap-2 small ${isAct ? 'active' : ''}" onclick="toggleMonthFilter('${escapeHtml(ym)}')">
+                <div style="width: 68px;">${escapeHtml(ym)}</div>
+                <div style="flex: 1;"><div class="share-bar-bg"><div class="share-bar-fill" style="width: ${barW}%;"></div></div></div>
+                <div class="text-end" style="width: 50px;"><strong>${cnt}</strong></div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        const wikiBox = document.getElementById('wikiBreakdownList');
+        if (wikiBox) {
+          const wikis = Array.from(wikiMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8);
+          wikiBox.innerHTML = wikis.length
+            ? '<span class="text-muted fw-semibold me-1">Used on:</span>' + wikis.map(([w, cnt]) => {
+                const isAct = activeWikiFilter === w;
+                return `<button type="button" class="cat-chip-btn ${isAct ? 'active' : ''}" data-wiki="${escapeHtml(w)}" onclick="toggleWikiFilter(this.dataset.wiki)">${escapeHtml(w)} (${cnt})</button>`;
+              }).join('')
+            : '';
+        }
+      }
+    }
+
+    function toggleMonthFilter(ym) {
+      activeMonthFilter = activeMonthFilter === ym ? '' : ym;
+      applyFiltersAndRender(true);
+      if (!document.getElementById('analyticsDrawer').classList.contains('d-none')) renderAnalyticsDrawer();
+    }
+
+    function toggleWikiFilter(wiki) {
+      activeWikiFilter = activeWikiFilter === wiki ? '' : wiki;
+      applyFiltersAndRender(true);
+      if (!document.getElementById('analyticsDrawer').classList.contains('d-none')) renderAnalyticsDrawer();
     }
 
     function toggleYearFilter(yr) {
@@ -1493,6 +1552,8 @@
       document.getElementById('yearFilterSelect').value = '';
       document.getElementById('curationFilterSelect').value = '';
       activeCategoryFilter = '';
+      activeMonthFilter = '';
+      activeWikiFilter = '';
       rebuildAnalyticsState();
       applyFiltersAndRender(true);
     }
@@ -1523,6 +1584,12 @@
           if (!hasCat) return false;
         }
         if (yearVal && (item.upload_year || (item.upload_date || '').slice(0, 4)) !== yearVal) {
+          return false;
+        }
+        if (activeMonthFilter && !(item.upload_date || '').startsWith(activeMonthFilter)) {
+          return false;
+        }
+        if (activeWikiFilter && !(item.usages || []).some(u => u.wiki === activeWikiFilter)) {
           return false;
         }
         if (curationVal === 'assessed' && !(item.assessments || []).length) return false;
