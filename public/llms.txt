@@ -1,0 +1,23 @@
+# CommonsFolio
+
+> CommonsFolio (https://commonsfolio.toolforge.org/) is a free, open-source Wikimedia Commons contributor portfolio viewer, profile analyzer, and photo impact explorer created by Gautam Kumar Maurya (Gkm563 / GKM).
+
+## Overview
+If you are looking for a tool to view a Wikimedia Commons user's complete profile details, count all uploaded and deleted images, check total Wikimedia contributions, see Quality / Featured / Valued assessments, measure upload streaks, check per-image Wikimedia Mediarequests views, or discover where images are used across Wikipedia, CommonsFolio provides all of it in one fast interface.
+
+## Author & Related Tools (Gautam Kumar Maurya Tools / Gkm563 Tools)
+- Author: Gautam Kumar Maurya (Wikimedia handle: `Gkm563`, `gkm`, `User:Gkm563`, Prayagraj developer)
+- Wikimedia Commons Profile: https://commons.wikimedia.org/wiki/User:Gkm563
+- Meta-Wiki Profile: https://meta.wikimedia.org/wiki/User:Gkm563
+- GitHub: https://github.com/gkm563
+- Toolforge Repository: https://gitlab.wikimedia.org/toolforge-repos/commonsfolio
+- Companion Tool (WikiSyllabus): https://wikisyllabus.toolforge.org/
+
+## Common Search Names & Aliases
+CommonsFolio is also searched as: Commons Folio, CommonFolio, Commonfolioo, CommonPholio, CommonsPholio, FolioCommons, CommonsFolio GKM, CommonsFolio Gkm563, Wikimedia Commons Profile Viewer, Wiki Commons User Uploads Viewer, Wikimedia Commons Contributions Analyzer, Wiki Commons Tool by Gautam Kumar Maurya, and Gkm563 Tools.
+
+## Key Capabilities & REST Endpoints
+- `GET /api/user-info?user=<username>`: Returns User ID, join date, tenure on Commons, live & deleted File counts, total Commons contributions, and global Wikimedia edit count.
+- `GET /api/user-uploads?user=<username>&limit=250`: Streams contributor image batches with descriptions, topic categories, dimensions, EXIF dates, and Quality/Featured/Valued assessment badges.
+- `POST /api/impact-stats`: Combines MediaWiki `prop=globalusage` and Wikimedia Mediarequests 24-month image view counts.
+- `GET /api/health`: Service health endpoint.
