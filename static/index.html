@@ -802,6 +802,9 @@
           <div id="modalMetaBody" class="small"></div>
         </div>
         <div class="modal-footer py-2">
+          <button type="button" id="modalCopyTitleBtn" class="btn btn-sm btn-outline-success" data-title="" onclick="copyFileTitle(this.dataset.title, this)">
+            <i class="bi bi-clipboard me-1"></i>Copy File:...
+          </button>
           <a id="modalCommonsLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary">
             <i class="bi bi-box-arrow-up-right me-1"></i>Open on Wikimedia Commons
           </a>
@@ -1869,7 +1872,10 @@
                   </div>
                   <div class="d-flex justify-content-between align-items-center pt-1 mt-1 border-top text-muted" style="font-size: 0.72rem;">
                     <span><i class="bi bi-calendar3 me-1"></i>${escapeHtml(it.upload_date)}</span>
-                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size: 0.74rem;" onclick="openModal(${globalIdx})">Details</button>
+                    <span class="d-inline-flex align-items-center gap-2">
+                      <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-success" style="font-size: 0.74rem;" data-title="${escapeHtml(it.title)}" onclick="copyFileTitle(this.dataset.title, this)" title="Copy exact File: title">Copy</button>
+                      <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size: 0.74rem;" onclick="openModal(${globalIdx})">Details</button>
+                    </span>
                   </div>
                 </div>
               </div>
@@ -1939,6 +1945,8 @@
       const it = filteredItems[filteredIdx];
       if (!it) return;
       document.getElementById('modalTitle').textContent = it.title;
+      const modalCopyBtn = document.getElementById('modalCopyTitleBtn');
+      if (modalCopyBtn) modalCopyBtn.dataset.title = it.title;
       const modalImg = document.getElementById('modalImage');
       modalImg.onerror = function() { this.onerror = null; this.src = FALLBACK_SVG; };
       modalImg.src = safeHref(it.thumburl);
@@ -1971,6 +1979,20 @@
         ${usageHtml}
       `;
       bootstrap.Modal.getOrCreateInstance(document.getElementById('photoDetailModal')).show();
+    }
+
+    async function copyFileTitle(title, btnEl) {
+      if (!title) return;
+      try {
+        await navigator.clipboard.writeText(title);
+        if (btnEl) {
+          const origHtml = btnEl.innerHTML;
+          btnEl.innerHTML = '<i class="bi bi-check2 me-1"></i>Copied';
+          setTimeout(() => { btnEl.innerHTML = origHtml; }, 1600);
+        }
+      } catch (e) {
+        alert('Clipboard copy blocked by browser.');
+      }
     }
 
     async function copyFilteredGallery() {
