@@ -195,6 +195,7 @@ class ExplorerHandler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", _guess_content_type(safe_file))
             self.send_header("Content-Length", str(len(content)))
+            self.send_header("Cache-Control", "public, max-age=3600")
             self._send_security_headers()
             self.end_headers()
             self.wfile.write(content)
@@ -279,7 +280,14 @@ def app(environ, start_response):
     if safe_file:
         with open(safe_file, "rb") as f:
             content = f.read()
-        start_response("200 OK", [("Content-Type", _guess_content_type(safe_file)), ("Content-Length", str(len(content)))] + SECURITY_HEADERS)
+        start_response(
+            "200 OK",
+            [
+                ("Content-Type", _guess_content_type(safe_file)),
+                ("Content-Length", str(len(content))),
+                ("Cache-Control", "public, max-age=3600"),
+            ] + SECURITY_HEADERS,
+        )
         return [content]
 
     body = json.dumps({"success": False, "error": "Not Found"}).encode("utf-8")
