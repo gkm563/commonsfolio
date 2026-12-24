@@ -214,8 +214,14 @@ class TestCommonsFolio(unittest.TestCase):
         ):
             self.assertIn(token, html)
 
+        ld_blocks = re.findall(r'<script\s+type=["\']application/ld\+json["\'][^>]*>(.*?)</script>', html, flags=re.S | re.I)
+        self.assertTrue(len(ld_blocks) >= 1)
+        for ld in ld_blocks:
+            parsed_ld = json.loads(ld)
+            self.assertIn("@graph", parsed_ld)
+
         if shutil.which("node"):
-            scripts = re.findall(r"<script(?:\s+[^>]*)?>(.*?)</script>", html, flags=re.S | re.I)
+            scripts = re.findall(r"<script(?![^>]*application/ld\+json)(?![^>]*src=)[^>]*>(.*?)</script>", html, flags=re.S | re.I)
             for s in scripts:
                 if not s.strip():
                     continue
