@@ -189,6 +189,8 @@ class TestCommonsFolio(unittest.TestCase):
     def test_http_wsgi_and_frontend_syntax(self):
         self.assertIsNone(resolve_safe_static_path("/../app.py"))
         self.assertIsNotNone(resolve_safe_static_path("/index.html"))
+        self.assertIsNotNone(resolve_safe_static_path("/logo.png"))
+        self.assertIsNotNone(resolve_safe_static_path("/favicon.ico"))
 
         with open("static/index.html", encoding="utf-8") as f:
             html = f.read()
