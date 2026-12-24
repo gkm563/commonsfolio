@@ -206,6 +206,9 @@ class TestCommonsFolio(unittest.TestCase):
             'id="impactSpotlight"',
             'id="analyticsDrawer"',
             'id="checkUsageBtn"',
+            'id="sampleContributorsRow"',
+            'id="recentSearchesRow"',
+            'MAX_RECENT_USERS = 10',
         ):
             self.assertIn(token, html)
 
