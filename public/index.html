@@ -702,6 +702,9 @@
         </div>
       </div>
 
+      <!-- Active Filters Summary Pill Bar -->
+      <div id="activeFiltersBar" class="d-none d-flex flex-wrap align-items-center gap-1 mb-2 small"></div>
+
       <!-- Top Pagination Bar -->
       <div id="topPagerBar" class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 small"></div>
 
@@ -1651,8 +1654,66 @@
       }
 
       syncUrlParams();
+      renderActiveFiltersBar();
       renderCurrentPage(tokens);
     }
+
+    function renderActiveFiltersBar() {
+      const bar = document.getElementById('activeFiltersBar');
+      if (!bar) return;
+      const pills = [];
+      const rawKw = (document.getElementById('keywordInput')?.value || '').trim();
+      const yearVal = document.getElementById('yearFilterSelect')?.value || '';
+      const curationVal = document.getElementById('curationFilterSelect')?.value || '';
+      if (activeCategoryFilter) {
+        pills.push({ label: `Topic: ${activeCategoryFilter}`, action: 'clearTopicFilter()' });
+      }
+      if (yearVal) {
+        pills.push({ label: `Year: ${yearVal}`, action: 'clearYearFilter()' });
+      }
+      if (activeMonthFilter) {
+        pills.push({ label: `Month: ${activeMonthFilter}`, action: 'clearMonthFilter()' });
+      }
+      if (activeWikiFilter) {
+        pills.push({ label: `Wiki: ${activeWikiFilter}`, action: 'clearWikiFilter()' });
+      }
+      if (curationVal) {
+        const labelMap = {
+          assessed: 'Quality / Featured / Valued',
+          used: 'Used on Wikis',
+          hasviews: 'Has Views (>0)',
+          nocat: 'Missing Topic Category',
+          nodesc: 'Missing Description',
+        };
+        pills.push({ label: `Filter: ${labelMap[curationVal] || curationVal}`, action: 'clearCurationFilter()' });
+      }
+      if (rawKw) {
+        pills.push({ label: `Search: "${rawKw}"`, action: 'clearKeywordFilter()' });
+      }
+      if (!pills.length) {
+        bar.classList.add('d-none');
+        bar.innerHTML = '';
+        return;
+      }
+      bar.classList.remove('d-none');
+      bar.innerHTML = `
+        <span class="text-muted fw-semibold me-1"><i class="bi bi-funnel-fill text-primary me-1"></i>Active:</span>
+        ${pills.map(p => `
+          <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle d-inline-flex align-items-center gap-1 py-1 px-2">
+            ${escapeHtml(p.label)}
+            <button type="button" class="btn-close" style="font-size: 0.55rem;" aria-label="Remove filter" onclick="${p.action}"></button>
+          </span>
+        `).join('')}
+        <button type="button" class="btn btn-link btn-sm py-0 px-1 text-danger text-decoration-none fw-semibold" onclick="resetAllFilters()">Clear all</button>
+      `;
+    }
+
+    function clearTopicFilter() { activeCategoryFilter = ''; rebuildAnalyticsState(); applyFiltersAndRender(true); }
+    function clearYearFilter() { const el = document.getElementById('yearFilterSelect'); if (el) el.value = ''; applyFiltersAndRender(true); }
+    function clearMonthFilter() { activeMonthFilter = ''; applyFiltersAndRender(true); }
+    function clearWikiFilter() { activeWikiFilter = ''; applyFiltersAndRender(true); }
+    function clearCurationFilter() { const el = document.getElementById('curationFilterSelect'); if (el) el.value = ''; applyFiltersAndRender(true); }
+    function clearKeywordFilter() { const el = document.getElementById('keywordInput'); if (el) el.value = ''; applyFiltersAndRender(true); }
 
     function goToPage(p) {
       currentPage = p;
