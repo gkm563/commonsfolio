@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68.0"]
+requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,7 @@ name = "commonsfolio"
 version = "1.1.0"
 description = "Wikimedia Commons contributor portfolio, profile viewer, upload streak tracker, image views, and cross-wiki impact explorer by Gautam Kumar Maurya (Gkm563)."
 readme = "README.md"
-license = {text = "MIT"}
+license = "MIT"
 requires-python = ">=3.10"
 authors = [
   {name = "Gautam Kumar Maurya", email = "gkmwin563@gmail.com"}
@@ -28,18 +28,20 @@ classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Intended Audience :: Education",
   "Intended Audience :: End Users/Desktop",
-  "License :: OSI Approved :: MIT License",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
-  "Topic :: Internet :: WWW/HTTP :: Dynamic Content"
+  "Topic :: Internet :: WWW/HTTP :: WSGI :: Application"
 ]
 dependencies = [
   "requests>=2.31.0",
   "gunicorn>=21.2.0"
 ]
+
+[project.scripts]
+commonsfolio = "app:run"
 
 [project.urls]
 Homepage = "https://commonsfolio.toolforge.org/"
@@ -47,3 +49,7 @@ Repository = "https://gitlab.wikimedia.org/toolforge-repos/commonsfolio"
 "GitHub Mirror" = "https://github.com/gkm563/commonsfolio"
 "Vercel Mirror" = "https://commonsfolio.vercel.app/"
 "Author Meta-Wiki" = "https://meta.wikimedia.org/wiki/User:Gkm563"
+
+[tool.setuptools]
+packages = ["core"]
+py-modules = ["app"]
