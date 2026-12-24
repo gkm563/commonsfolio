@@ -1,16 +1,19 @@
 {
   "name": "commonsfolio",
   "title": "CommonsFolio",
-  "description": "Fast, clean Wikimedia Commons contributor portfolio, topic/category breakdown, year timeline, and cross-wiki usage impact explorer.",
+  "description": "Fast Wikimedia Commons contributor profile viewer, upload streak tracker, deleted-file & Quality Image counter, Mediarequests views, and cross-wiki impact explorer by Gautam Kumar Maurya (Gkm563 Tools).",
   "url": "https://commonsfolio.toolforge.org",
   "repository": "https://gitlab.wikimedia.org/toolforge-repos/commonsfolio",
-  "author": "Gautam Kumar Maurya",
+  "author": "Gautam Kumar Maurya (Gkm563)",
   "maintainers": [
     "Gautam Kumar Maurya"
   ],
   "license": "MIT",
   "tool_type": "web app",
+  "api_url": "https://commonsfolio.toolforge.org/api/user-info",
   "user_docs_url": "https://meta.wikimedia.org/wiki/User:Gkm563",
+  "feedback_url": "https://meta.wikimedia.org/wiki/User_talk:Gkm563",
+  "bugtracker_url": "https://gitlab.wikimedia.org/toolforge-repos/commonsfolio/-/issues",
   "available_ui_languages": [
     "en"
   ],
