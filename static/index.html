@@ -765,6 +765,16 @@
     </div>
   </footer>
 
+  <!-- Floating Go to Top / Bottom Scroll Buttons -->
+  <div class="scroll-nav-stack no-print" aria-label="Page scroll navigation">
+    <button type="button" id="scrollTopBtn" class="scroll-circle-btn" onclick="scrollToTop()" title="Go to top" aria-label="Go to top">
+      <i class="bi bi-arrow-up"></i>
+    </button>
+    <button type="button" id="scrollBottomBtn" class="scroll-circle-btn" onclick="scrollToBottom()" title="Go to bottom" aria-label="Go to bottom">
+      <i class="bi bi-arrow-down"></i>
+    </button>
+  </div>
+
   <!-- Photo Detail Lightbox Modal -->
   <div class="modal fade" id="photoDetailModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
@@ -2007,6 +2017,29 @@
       a.remove();
       URL.revokeObjectURL(url);
     }
+
+    function scrollToTop() {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function scrollToBottom() {
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes((document.activeElement?.tagName || '').toUpperCase())) {
+        e.preventDefault();
+        const kw = document.getElementById('keywordInput');
+        const wsVisible = !document.getElementById('workspaceSection')?.classList.contains('d-none');
+        const target = (wsVisible && kw) ? kw : document.getElementById('usernameInput');
+        target?.focus();
+      } else if (e.key === 'Escape') {
+        const kw = document.getElementById('keywordInput');
+        if (kw && document.activeElement === kw && kw.value) {
+          resetAllFilters();
+        }
+      }
+    });
 
     window.addEventListener('DOMContentLoaded', () => {
       try {
