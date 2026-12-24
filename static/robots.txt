@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://commonsfolio.toolforge.org/sitemap.xml
+Sitemap: https://commonsfolio.vercel.app/sitemap.xml
