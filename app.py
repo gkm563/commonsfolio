@@ -54,8 +54,20 @@ def _guess_content_type(filepath: str) -> str:
         return "text/css; charset=utf-8"
     if low.endswith(".js"):
         return "application/javascript; charset=utf-8"
+    if low.endswith(".xml"):
+        return "application/xml; charset=utf-8"
+    if low.endswith(".txt"):
+        return "text/plain; charset=utf-8"
+    if low.endswith(".webmanifest"):
+        return "application/manifest+json; charset=utf-8"
+    if low.endswith(".json"):
+        return "application/json; charset=utf-8"
     if low.endswith(".png"):
         return "image/png"
+    if low.endswith((".jpg", ".jpeg")):
+        return "image/jpeg"
+    if low.endswith(".webp"):
+        return "image/webp"
     if low.endswith(".svg"):
         return "image/svg+xml"
     if low.endswith(".ico"):
