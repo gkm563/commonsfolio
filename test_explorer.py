@@ -309,8 +309,10 @@ class TestCommonsFolio(unittest.TestCase):
         captured = {}
         def start_response(status, headers):
             captured["status"] = status
+            captured["headers"] = dict(headers)
         wsgi_body = b"".join(wsgi_app({"REQUEST_METHOD": "GET", "PATH_INFO": "/api/health", "QUERY_STRING": ""}, start_response))
         self.assertTrue(captured["status"].startswith("200"))
+        self.assertEqual(captured["headers"].get("Cache-Control"), "no-store")
         self.assertEqual(json.loads(wsgi_body.decode("utf-8"))["service"], "CommonsFolio")
 
         srv = ThreadingHTTPServer(("127.0.0.1", 0), ExplorerHandler)
@@ -320,7 +322,17 @@ class TestCommonsFolio(unittest.TestCase):
         try:
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=3) as r:
                 self.assertEqual(r.status, 200)
+                self.assertEqual(r.headers.get("Cache-Control"), "no-store")
                 self.assertEqual(json.loads(r.read().decode("utf-8"))["service"], "CommonsFolio")
+
+            with patch("app.explorer.fetch_user_info", return_value={"username": "Gkm563", "total_contributions": 100}), \
+                 patch("app.explorer.fetch_uploads_chunk", return_value={"count": 1, "has_more": False, "items": [{"size": 1024, "width": 4000, "height": 3000, "megapixels": 12.0, "mime_short": "JPEG", "upload_year": "2026", "timestamp": "2026-12-23T10:00:00Z", "description": "Demo", "assessments": [], "topic_categories": ["Wiki"]}] }):
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/user-summary?user=gkm563&sample=10", timeout=3) as r:
+                    self.assertEqual(r.status, 200)
+                    summary_payload = json.loads(r.read().decode("utf-8"))
+                    self.assertTrue(summary_payload["success"])
+                    self.assertEqual(summary_payload["user"]["username"], "Gkm563")
+                    self.assertEqual(summary_payload["summary"]["high_res_4k_count"], 1)
 
             for route, expected_mime in (
                 ("/robots.txt", "text/plain"),
