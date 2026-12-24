@@ -19,5 +19,11 @@ CommonsFolio is also searched as: Commons Folio, CommonFolio, Commonfolioo, Comm
 ## Key Capabilities & REST Endpoints
 - `GET /api/user-info?user=<username>`: Returns User ID, join date, tenure on Commons, live & deleted File counts, total Commons contributions, and global Wikimedia edit count.
 - `GET /api/user-uploads?user=<username>&limit=250`: Streams contributor image batches with descriptions, topic categories, dimensions, EXIF dates, and Quality/Featured/Valued assessment badges.
+- `GET /api/user-summary?user=<username>&sample=100`: Combines profile info with storage, 4K resolution share, description coverage, topic ranking, and upload streaks.
 - `POST /api/impact-stats`: Combines MediaWiki `prop=globalusage` and Wikimedia Mediarequests 24-month image view counts.
 - `GET /api/health`: Service health endpoint.
+
+## Technical Documentation
+- Architecture: https://github.com/gkm563/commonsfolio/blob/main/docs/ARCHITECTURE.md
+- API Specification: https://github.com/gkm563/commonsfolio/blob/main/docs/API.md
+- SEO & Deployment: https://github.com/gkm563/commonsfolio/blob/main/docs/SEO_AND_DEPLOYMENT.md
