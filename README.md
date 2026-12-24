@@ -1,137 +1,166 @@
 <div align="center">
 
-<p align="center">
-  <img src="public/logo.png" alt="CommonsFolio Wikimedia Commons Portfolio &amp; Analytics Logo" width="144" height="144" />
-</p>
+<img src="static/logo.png" alt="CommonsFolio — Wikimedia Commons Portfolio & Impact Explorer Logo" width="108" />
 
 # CommonsFolio
 
-### Wikimedia Commons Profile Viewer, Upload Analytics, Image Views, Streaks & Cross-Wiki Impact Explorer
+### Wikimedia Commons Contributor Portfolio, Impact & Upload Analytics Explorer
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
-[![Toolcounter Views](https://toolcounter.toolforge.org/badge.php?tool=commonsfolio&page=index)](https://toolcounter.toolforge.org/dashboard.php?tool=commonsfolio)
-[![Python Version](https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-3776AB.svg?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
-[![Wikimedia Toolforge](https://img.shields.io/badge/Wikimedia-Toolforge%20Live-990000.svg?style=for-the-badge&logo=wikipedia&logoColor=white)](https://commonsfolio.toolforge.org)
-[![Wikimedia GitLab](https://img.shields.io/badge/Wikimedia-GitLab%20Repo-FC6D26.svg?style=for-the-badge&logo=gitlab&logoColor=white)](https://gitlab.wikimedia.org/toolforge-repos/commonsfolio)
-[![Lead Developer](https://img.shields.io/badge/Developer-Gautam%20Kumar%20Maurya%20(Gkm563)-0052cc.svg?style=for-the-badge&logo=wikipedia)](https://meta.wikimedia.org/wiki/User:Gkm563)
-[![Vercel Mirror](https://img.shields.io/badge/Live%20Mirror-Vercel-000000.svg?style=for-the-badge&logo=vercel&logoColor=white)](https://commonsfolio.vercel.app)
+[![Live on Wikimedia Toolforge](https://img.shields.io/badge/LIVE_ON-Wikimedia_Toolforge-006699?style=for-the-badge&logo=wikipedia&logoColor=white)](https://commonsfolio.toolforge.org/)
+[![Wikimedia GitLab](https://img.shields.io/badge/GitLab-toolforge--repos%2Fcommonsfolio-FC6D26?style=for-the-badge&logo=gitlab&logoColor=white)](https://gitlab.wikimedia.org/toolforge-repos/commonsfolio)
+[![GitHub Mirror](https://img.shields.io/badge/GitHub-gkm563%2Fcommonsfolio-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/gkm563/commonsfolio)
+[![License: MIT](https://img.shields.io/badge/License-MIT-339966?style=for-the-badge)](LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](pyproject.toml)
+
+> **Official Toolforge Production Deployment:** **[https://commonsfolio.toolforge.org/](https://commonsfolio.toolforge.org/)**  
+> Built & Maintained by **[Gautam Kumar Maurya (`Gkm563`)](https://meta.wikimedia.org/wiki/User:Gkm563)** &middot; **Gkm563 Tools** (*Gautam Kumar Maurya Tools*)  
+> Try Instant Portfolio Lookups: **[Explore `Gkm563`](https://commonsfolio.toolforge.org/?user=Gkm563)** &bull; **[Explore `Suyash.dwivedi`](https://commonsfolio.toolforge.org/?user=Suyash.dwivedi)** &bull; **[Explore `Poco a poco`](https://commonsfolio.toolforge.org/?user=Poco%20a%20poco)** &bull; **[Explore `Basile Morin`](https://commonsfolio.toolforge.org/?user=Basile%20Morin)**
 
 </div>
 
 ---
 
-## Overview
+## Why CommonsFolio?
 
-**CommonsFolio** (*Gautam Kumar Maurya Tools* / *Gkm563 Tools*) is a fast, open-source **Wikimedia Commons profile viewer and contributor portfolio analyzer** hosted on **Wikimedia Toolforge** ([commonsfolio.toolforge.org](https://commonsfolio.toolforge.org)) with a serverless mirror on Vercel ([commonsfolio.vercel.app](https://commonsfolio.vercel.app)).
+Want to see **every photo, SVG diagram, audio/video upload, Wikimedia Image View count, cross-wiki Wikipedia embed, Featured/Quality status, deleted file tally, and daily upload streak** of any Wikimedia Commons contributor in one clean, ultra-fast dashboard?
 
-Built to solve the limitations of native `Special:ListFiles`, **CommonsFolio** lets anyone look up any Wikimedia Commons username (`User:Gkm563`, `User:Suyash.dwivedi`, `User:Poco a poco`, `User:Basile Morin`, etc.) and immediately inspect:
-
-- **Account Identity & Tenure**: Exact **User ID**, join date, human-readable **Commons tenure**, and user groups.
-- **Total Created, Live & Deleted Files**: Real-time upload streaming (`list=allimages`) combined with **XTools** File-namespace counts (`deleted` files, total creations, upload logs).
-- **Commons & Global Contributions**: Combined live + deleted Commons edits plus cross-wiki **Global Wikimedia edit count**.
-- **Quality / Featured / Valued Assessments (`FI / QI / VI`)**: Live badge counters and one-click quality filtering.
-- **Highest Upload Streak & Peak Activity**: Automatic calculation of **longest daily upload streak**, **current streak**, **active upload days**, and **peak single-day uploads**.
-- **Per-Image Wikimedia Views & Cross-Wiki Usage (`POST /api/impact-stats`)**: Combines MediaWiki `prop=globalusage` with parallel **Wikimedia Mediarequests (`agent=user`, 24-month window)** to reveal exact image views, top Wikipedia pages embedding each file, and an automatic **Impact Spotlight**.
-- **Topic, Year, Month & Storage Insights**: Noise-filtered **Topic / Event Breakdown**, **Year & 12-Month Timeline**, **Top Wikis Filter**, **Metadata Health %**, **Total Storage Footprint (MB/GB)**, and one-click curation fixes (`Missing Topic Category`, `Missing Description`).
-- **One-Click Wikimedia Exports**: Copy MediaWiki `<gallery>`, sortable Topic `wikitable`, **Userpage Stats Box (`Wiki Box`)**, **A4 Print / PDF Portfolio Report**, CSV, JSON, and shareable `?user=...&cat=...` URLs.
-
-*(Also searched by contributors as: **Commons Folio**, **CommonFolio**, **Commonfolioo**, **CommonPholio**, **CommonsPholio**, **FolioCommons**, **CommonsFolio GKM**, **CommonsFolio Gkm563**, **Wiki Commons Profile Viewer**, and **Gautam Kumar Maurya Commons Tool**.)*
+Stock `Special:ListFiles` stops at basic pagination without topic analytics, view counts, deletion stats, or exportable userpage reports. **CommonsFolio** solves that in seconds &mdash; running natively on **Wikimedia Toolforge** (`https://commonsfolio.toolforge.org/`) with zero database overhead and real-time multi-API orchestration.
 
 ---
 
-## Comparison With Existing Wikimedia Tools
+## Key Capabilities
 
-| Tool | User Profile + Deleted Files | Upload Streaks | Per-Image Views (`Mediarequests`) | Topic Breakdown + Exports | Speed & UX |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **CommonsFolio** (`commonsfolio.toolforge.org`) | **Yes** (User ID, Tenure, Live & Deleted) | **Yes** (Longest, Current, Peak Day) | **Yes** (24-month views + GlobalUsage) | **Yes** (Topics, Years, Months, Wiki Box, PDF, CSV) | Fast parallel batches, Light/Dark UI |
-| `Special:ListFiles` | Partial (no deleted count or tenure) | No | No | No | Plain chronological table |
-| `XTools` | Yes | No | No | No | Stats-only, no gallery/topic search |
-| `GLAMorous` | Category-based (not user-first) | No | No | Usage only | Older HTML form |
-| `PetScan` | Complex query setup | No | No | Raw output | Power-user oriented |
+- **6 Real-Time Account & Impact KPI Cards**: `Total Images`, `Contributions` (Commons live + deleted + global edits), `Deleted Files`, `Quality / Assessed` (`Featured Pictures`, `Quality Images`, `Valued Images`), `Highest Streak` (plus active upload days and peak upload day), and `Image Views (24m)`.
+- **250-File High-Speed Streaming Gallery**: Streams paginated contributor uploads newest-first with pause/resume control, deep URL state (`?user=Gkm563`), persistent `Recent Searches` (last 10 in `localStorage`), and curated Featured Commons `Sample Contributors`.
+- **Topics, Years, Months & Cross-Wiki Breakdown**: Separates curated **Topic / Event Categories** from noisy license/maintenance templates, summarizes storage (`MB` / `GB`), `4K / 8MP+` high-res share, description coverage %, and lets you click any topic, month, or Wikipedia domain to filter instantaneously.
+- **Instant Client-Side Filters & Pill Bar**: Filter loaded files in `0 ms` by keyword, year, `Quality / Featured / Valued`, `Used on Wikis`, `Has Image Views (> 0)`, `Missing Topic Category`, `Missing Description`, `High-Res (4K / 8MP+)`, or exact format (`JPEG`, `PNG`, `SVG`, `WEBP`) with removable active filter pills (`#activeFiltersBar`).
+- **One-Click Wikimedia Exports**:
+  - **`Wiki Box`**: Generates a ready-to-paste MediaWiki stats box (`copyUserpageWikitext`) for your Wikimedia Userpage.
+  - **`Gallery`**: Copies clean `<gallery mode="packed" heights="200">` wikitext for all filtered files.
+  - **`Copy File:...`**: Single-click `File:...` clipboard copy on gallery cards and lightbox modal.
+  - **`CSV` / `JSON` / `PDF`**: Structured data exports and clean A4 print reports.
 
 ---
 
-## Architecture
+## Technical Architecture
+
+**CommonsFolio** separates network-bound Wikimedia API fan-out (`core/commons_explorer.py`), deterministic portfolio & streak computation (`core/analytics.py`), and dual-mode HTTP + PEP 3333 WSGI serving (`app.py`).
 
 ```mermaid
-flowchart LR
-    U["Contributor Username / Share URL (?user=...)"] --> A["CommonsFolio Web UI (Light & Dark + SEO)"]
-    A --> B["/api/user-info (Parallel MediaWiki users + globaluserinfo + XTools)"]
-    A --> C["/api/user-uploads (250-item allimages + 5-worker imageinfo batches)"]
-    A --> D["/api/impact-stats (Batched globalusage + 10-worker Mediarequests)"]
-    B --> E["6-KPI Header + Tenure + Deleted Files"]
-    C --> F["Instant Search, Streaks, Topic/Year/Month Analytics & PDF/Wikitext Exports"]
-    D --> G["Per-Image 24m Views + Top Wikis + Impact Spotlight"]
+flowchart TB
+    Client["Browser UI (static/index.html & public/index.html)<br/>Zero-build Bootstrap 5 + Bootstrap Icons + Chartless Vanilla JS"]
+
+    subgraph Hosting["Deployment Layer (app.py — HTTP / PEP 3333 WSGI)"]
+        TF["Wikimedia Toolforge uWSGI<br/>https://commonsfolio.toolforge.org/"]
+        VC["Vercel WSGI Mirror<br/>https://commonsfolio.vercel.app/"]
+        LC["Local ThreadingHTTPServer<br/>http://127.0.0.1:8788/"]
+    end
+
+    subgraph Engine["Python Core (core/)"]
+        EXP["CommonsFolioClient (core/commons_explorer.py)<br/>Pooled requests.Session + Retry/Backoff"]
+        ANA["Pure Analytics (core/analytics.py)<br/>compute_upload_streak() & summarize_portfolio()"]
+    end
+
+    subgraph Wikimedia["Upstream Wikimedia & Cloud Services"]
+        MW["Commons Action API<br/>list=users, meta=globaluserinfo, list=allimages, imageinfo, globalusage"]
+        XT["XTools Cloud API<br/>simple_editcount, pages_count (NS 6), log_counts"]
+        MR["Wikimedia REST API<br/>Mediarequests (agent=user, 24-month monthly views)"]
+    end
+
+    Client <-->|JSON / HTML| TF
+    Client <-->|JSON / HTML| VC
+    Client <-->|JSON / HTML| LC
+    TF --> EXP
+    TF --> ANA
+    EXP -->|4 Concurrent Workers| MW
+    EXP -->|4 Concurrent Workers| XT
+    EXP -->|5 Workers (50-item extmetadata chunks)| MW
+    EXP -->|Batch GlobalUsage + 10 Workers| MR
 ```
 
+### Engineering & Reliability Highlights
+
+1. **Bounded Multi-Stage Thread Pools**:
+   - **Profile Hydration (`4` workers)**: Fetches `list=users`, `meta=globaluserinfo`, XTools `simple_editcount`, `pages_count/6`, and `log_counts` in parallel. If XTools experiences temporary maintenance, core Wikimedia Commons statistics still load cleanly (`graceful degradation`).
+   - **Metadata Streaming (`5` workers)**: Fetches `250` files per cursor via `list=allimages` and fans out `prop=imageinfo` in `50`-file sub-chunks with retry/backoff (`HTTPAdapter` retries on `429, 500, 502, 503, 504`).
+   - **Impact & Views (`10` workers)**: Combines batched `prop=globalusage` with parallel `Mediarequests` (`agent=user`) for 24-month and last-month human page/file views.
+2. **Defense-in-Depth Security**:
+   - Strict path containment (`resolve_safe_static_path`) preventing `..` or null-byte traversal.
+   - 64 KB cap (`MAX_JSON_BODY_BYTES = 65536`) on `POST` JSON payloads (`413 Payload Too Large`).
+   - `escapeHtml()` + `safeHref()` URL allowlisting (`https:`, `http:`, `data:image/svg+xml`) and dataset-driven button handlers to eliminate DOM XSS.
+   - Security headers (`nosniff`, `SAMEORIGIN`, `strict-origin-when-cross-origin`, `Permissions-Policy`) plus `Cache-Control: no-store` on dynamic `/api/*` JSON responses.
+
+Deep-dive documentation:
+- **[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)** &mdash; Thread pools, retry policy, analytics math, and race-condition guards.
+- **[`docs/API.md`](docs/API.md)** &mdash; Full REST schemas, `curl` examples, and error contracts (`/api/user-info`, `/api/user-uploads`, `/api/user-summary`, `/api/impact-stats`, `/api/global-usage`, `/api/health`).
+- **[`docs/SEO_AND_DEPLOYMENT.md`](docs/SEO_AND_DEPLOYMENT.md)** &mdash; Toolforge pod deployment, GitLab CI, Docker, Vercel, and JSON-LD verification.
+
 ---
 
-## Author & Gautam Kumar Maurya (`Gkm563`) Tools
+## Tool Comparison
 
-**CommonsFolio** is designed and maintained by **Gautam Kumar Maurya** ([Meta-Wiki `User:Gkm563`](https://meta.wikimedia.org/wiki/User:Gkm563) · [Commons `User:Gkm563`](https://commons.wikimedia.org/wiki/User:Gkm563) · [GitHub `@gkm563`](https://github.com/gkm563)), Wikimedia developer from Prayagraj, India.
-
-Other Wikimedia tools by **Gautam Kumar Maurya (`Gkm563 Tools`)**:
-- **[WikiSyllabus](https://wikisyllabus.toolforge.org/)** — Map academic syllabi, PDFs, photos, and course URLs to multilingual Wikipedia & Wikimedia resources ([GitLab](https://gitlab.wikimedia.org/toolforge-repos/wikisyllabus)).
+| Feature | CommonsFolio (Toolforge) | `Special:ListFiles` | XTools Edit Counter | GLAMorous |
+| :--- | :---: | :---: | :---: | :---: |
+| Live + Deleted Files & Tenure | Yes | Uploads only | Numbers only | Category only |
+| 250-File Filterable Photo Grid | **Yes** | Basic table | No | No |
+| Topic vs Maintenance Tag Split | **Yes** | No | No | No |
+| Quality / Featured / Valued Badges | **Yes** | No | No | Limited |
+| Daily Upload Streak & Peak Day | **Yes** | No | No | No |
+| 24m Mediarequests + Cross-Wiki Usage | **Yes** | No | No | Views / Usage |
+| 4K/8MP+ & Format Instant Filter | **Yes** | No | No | No |
+| Wikitext Userbox / Gallery / CSV / PDF | **Yes** | No | No | XML / Basic |
 
 ---
 
-## Quick Start & Deployment
+## Quick Start (Local, Docker & Toolforge)
 
-### Local Setup
-
+### 1. Local Python Server
 ```bash
-git clone https://gitlab.wikimedia.org/toolforge-repos/commonsfolio.git
+git clone https://github.com/gkm563/commonsfolio.git
 cd commonsfolio
-python -m venv venv
-source venv/bin/activate  # Windows PowerShell: .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 python app.py
+# Open http://127.0.0.1:8788/
 ```
 
-Open `http://127.0.0.1:8788/`.
-
-### Automated Tests
-
+### 2. Docker Compose
 ```bash
-python test_explorer.py
+docker compose up --build -d
+# Open http://127.0.0.1:8788/
 ```
 
-### Docker
-
+### 3. Run Automated Tests
 ```bash
-docker compose up -d
+python -m unittest test_analytics.py test_explorer.py
 ```
 
-### Wikimedia Toolforge
+### 4. Programmatic Python Usage
+```python
+from core import CommonsFolioClient, summarize_portfolio
 
-- Entrypoint: `app.py` (`app` / `application` WSGI callable for `webservice python3.13`)
-- Metadata: [`toolinfo.json`](toolinfo.json), [`Procfile`](Procfile), [`.gitlab-ci.yml`](.gitlab-ci.yml)
-
----
-
-## REST API Reference
-
-| Endpoint | Method | Purpose |
-| :--- | :--- | :--- |
-| `/api/health` | `GET` | Health check (`{"status": "healthy", "service": "CommonsFolio"}`) |
-| `/api/user-info?user=<username>` | `GET` | Account ID, join date, tenure, live/deleted files, contributions & global edits |
-| `/api/user-uploads?user=<username>&limit=250&continue=<cursor>` | `GET` | Progressive 250-item upload batch with descriptions, topic categories & assessments |
-| `/api/impact-stats` | `POST` | JSON `{"items":[{"title":"File:...","url":"..."}]}` -> GlobalUsage + 24m Mediarequests views |
-| `/api/global-usage` | `POST` | JSON `{"titles":["File:..."]}` -> Cross-wiki GlobalUsage lookup |
+client = CommonsFolioClient()
+profile = client.fetch_user_info("Gkm563")
+chunk = client.fetch_uploads_chunk("Gkm563", limit=100)
+summary = summarize_portfolio(chunk["items"])
+print(profile["username"], summary["high_res_4k_count"], summary["streak"])
+```
 
 ---
 
-## Frequently Asked Questions (FAQ)
+## Search Index, Name Variants & Common Questions (SEO)
 
-- **How can I see all images, contributions, and deleted files of a Wikimedia Commons user?**
-  Enter the username in CommonsFolio (`https://commonsfolio.toolforge.org/`) and click **Explore Portfolio**. CommonsFolio combines MediaWiki `list=allimages` with XTools file counts to show live files, created files, deleted files, and total contributions.
-- **How do I check how many views a Wikimedia Commons photo gets?**
-  CommonsFolio automatically checks the top batch and lets you scan additional 40-photo batches via **Check Views & Impact (Next 40)** using the official Wikimedia Mediarequests API (`agent=user`, 24-month window).
-- **Can I export my Wikimedia Commons portfolio for scholarships or userpages?**
-  Yes — use **Gallery**, **Wiki Box**, **Copy Wiki Table**, **CSV**, **JSON**, or **PDF** (A4 print layout).
+Whether you searched for **CommonsFolio**, **CommonFolio**, **Commons Folio**, **CommonPholio**, **FolioCommons**, **CommonFolioo**, **CommonsFolio Gkm563**, **Wiki Commons Tool Gautam Kumar Maurya**, **Wikicommons Tool Gkm563**, or **Gautam Kumar Maurya Tools** (`gkm` / `Gkm563`), this is the canonical open-source repository for the live Wikimedia Toolforge web app at **[https://commonsfolio.toolforge.org/](https://commonsfolio.toolforge.org/)**.
+
+- **How do I see all images and contributions of any Wikimedia Commons user?**  
+  Open [https://commonsfolio.toolforge.org/](https://commonsfolio.toolforge.org/), enter any contributor username (e.g., `Gkm563` or `Suyash.dwivedi`), and click **Explore Portfolio** to stream all uploaded files, edit totals, deleted counts, and topic tags.
+- **How do I analyze my Wikimedia Commons profile details, upload streaks, and Wikipedia image views?**  
+  CommonsFolio calculates your consecutive upload streaks automatically and runs **Check Views & Impact** against Wikimedia Mediarequests (`agent=user`) and `GlobalUsage` to pinpoint your highest-impact photos across every Wikipedia edition.
 
 ---
 
-## License
+## Author, Governance & License
 
-Open-source software licensed under the [MIT License](LICENSE).
+- **Creator & Maintainer**: **[Gautam Kumar Maurya](https://meta.wikimedia.org/wiki/User:Gkm563)** (`Gkm563` &middot; `gkm` &middot; [GitHub](https://github.com/gkm563) &middot; [Toolforge](https://commonsfolio.toolforge.org/))
+- **Related Ecosystem**: **[WikiSyllabus (`wikisyllabus.toolforge.org`)](https://wikisyllabus.toolforge.org/)** &bull; **[EduWiki Hub Mentorship Program](https://meta.wikimedia.org/wiki/Wikipedia_%26_Education_User_Group/EduWiki_Hub/Mentorship_program/Cohort_2)**
+- **Community Docs**: [`CONTRIBUTING.md`](CONTRIBUTING.md) &bull; [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) &bull; [`SECURITY.md`](SECURITY.md) &bull; [`CHANGELOG.md`](CHANGELOG.md)
+- **License**: Released under the **[MIT License](LICENSE)**.
