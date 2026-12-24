@@ -1,5 +1,5 @@
 """
-Automated unit, WSGI, HTTP server, and frontend JS syntax tests for CommonsFolio.
+Automated unit, WSGI, HTTP server, SEO, and frontend syntax tests for CommonsFolio.
 """
 
 import json
@@ -74,6 +74,41 @@ class TestCommonsFolio(unittest.TestCase):
         self.assertEqual(info["live_files_estimate"], 1872)
         self.assertEqual(info["thanks_received"], 5)
         self.assertTrue(len(info["tenure_text"]) > 0)
+
+    def test_fetch_user_info_handles_xtools_outage_gracefully(self):
+        client = CommonsFolioClient()
+
+        def mock_get(url, params=None, timeout=15):
+            if "xtools.wmcloud.org" in url:
+                raise RuntimeError("XTools timeout")
+            r = MagicMock()
+            r.ok = True
+            r.status_code = 200
+            r.raise_for_status.return_value = None
+            if params and params.get("meta") == "globaluserinfo":
+                r.ok = False
+                return r
+            r.json.return_value = {
+                "query": {
+                    "users": [
+                        {
+                            "userid": 14177423,
+                            "name": "Gkm563",
+                            "editcount": 3678,
+                            "registration": "2025-11-12T10:00:00Z",
+                            "groups": ["user"],
+                        }
+                    ]
+                }
+            }
+            return r
+
+        with patch.object(client.session, "get", side_effect=mock_get):
+            info = client.fetch_user_info("gkm563")
+
+        self.assertEqual(info["username"], "Gkm563")
+        self.assertEqual(info["total_contributions"], 3678)
+        self.assertIsNone(info["deleted_files"])
 
     def test_fetch_uploads_chunk_parses_metadata_year_and_categories(self):
         client = CommonsFolioClient()
@@ -186,19 +221,35 @@ class TestCommonsFolio(unittest.TestCase):
         self.assertEqual(entry["views_24m"], 1550)
         self.assertEqual(entry["views_last_month"], 350)
 
-    def test_http_wsgi_and_frontend_syntax(self):
+    def test_http_wsgi_seo_routes_and_frontend_syntax(self):
         self.assertIsNone(resolve_safe_static_path("/../app.py"))
-        self.assertIsNotNone(resolve_safe_static_path("/index.html"))
-        self.assertIsNotNone(resolve_safe_static_path("/logo.png"))
-        self.assertIsNotNone(resolve_safe_static_path("/favicon.ico"))
+        for fname in (
+            "/index.html",
+            "/logo.png",
+            "/favicon.ico",
+            "/robots.txt",
+            "/sitemap.xml",
+            "/site.webmanifest",
+            "/humans.txt",
+            "/llms.txt",
+        ):
+            self.assertIsNotNone(resolve_safe_static_path(fname), f"Missing static file: {fname}")
 
         with open("static/index.html", encoding="utf-8") as f:
             html = f.read()
         for token in (
             "CommonsFolio",
+            "Gautam Kumar Maurya",
+            "Gkm563",
+            'rel="canonical"',
+            'property="og:title"',
             "function escapeHtml(",
             "function safeHref(",
             "function computeStreakStats(",
+            "function copyUserpageWikitext(",
+            "function exportPdf(",
+            "function toggleMonthFilter(",
+            "function toggleWikiFilter(",
             'id="kpiTotalImages"',
             'id="kpiContributions"',
             'id="kpiDeleted"',
@@ -207,10 +258,16 @@ class TestCommonsFolio(unittest.TestCase):
             'id="kpiViews"',
             'id="impactSpotlight"',
             'id="analyticsDrawer"',
+            'id="portfolioInsightsBar"',
+            'id="monthBreakdownList"',
+            'id="wikiBreakdownList"',
             'id="checkUsageBtn"',
             'id="sampleContributorsRow"',
             'id="recentSearchesRow"',
-            'MAX_RECENT_USERS = 10',
+            'id="seoGuideAccordion"',
+            'id="scrollTopBtn"',
+            'id="scrollBottomBtn"',
+            "MAX_RECENT_USERS = 10",
         ):
             self.assertIn(token, html)
 
@@ -219,6 +276,9 @@ class TestCommonsFolio(unittest.TestCase):
         for ld in ld_blocks:
             parsed_ld = json.loads(ld)
             self.assertIn("@graph", parsed_ld)
+            types = {node.get("@type") for node in parsed_ld["@graph"]}
+            self.assertIn("WebApplication", types)
+            self.assertIn("FAQPage", types)
 
         if shutil.which("node"):
             scripts = re.findall(r"<script(?![^>]*application/ld\+json)(?![^>]*src=)[^>]*>(.*?)</script>", html, flags=re.S | re.I)
@@ -250,6 +310,18 @@ class TestCommonsFolio(unittest.TestCase):
                 self.assertEqual(r.status, 200)
                 self.assertEqual(json.loads(r.read().decode("utf-8"))["service"], "CommonsFolio")
 
+            for route, expected_mime in (
+                ("/robots.txt", "text/plain"),
+                ("/sitemap.xml", "application/xml"),
+                ("/site.webmanifest", "application/manifest+json"),
+                ("/humans.txt", "text/plain"),
+                ("/llms.txt", "text/plain"),
+            ):
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}{route}", timeout=3) as r:
+                    self.assertEqual(r.status, 200)
+                    self.assertIn(expected_mime, r.headers.get("Content-Type", ""))
+                    self.assertIn("max-age=3600", r.headers.get("Cache-Control", ""))
+
             with self.assertRaises(urllib.error.HTTPError) as ctx:
                 urllib.request.urlopen(f"http://127.0.0.1:{port}/api/user-info?user=Bad%3CUser%3E", timeout=3)
             self.assertEqual(ctx.exception.code, 400)
@@ -264,6 +336,19 @@ class TestCommonsFolio(unittest.TestCase):
             with urllib.request.urlopen(req, timeout=3) as r:
                 self.assertEqual(r.status, 200)
                 self.assertEqual(json.loads(r.read().decode("utf-8"))["impact"], {})
+
+            # Reject oversized POST payload (> 64 KB) cleanly with 413
+            oversized = b'{"items":[' + (b'"a",' * 20000) + b'"b"]}'
+            req_big = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/impact-stats",
+                data=oversized,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with self.assertRaises(urllib.error.HTTPError) as ctx_big:
+                urllib.request.urlopen(req_big, timeout=3)
+            self.assertEqual(ctx_big.exception.code, 413)
+            ctx_big.exception.close()
         finally:
             srv.shutdown()
             srv.server_close()
