@@ -16,7 +16,13 @@ from http.server import ThreadingHTTPServer
 from unittest.mock import MagicMock, patch
 
 from app import ExplorerHandler, app as wsgi_app, resolve_safe_static_path
-from core.commons_explorer import CommonsFolioClient, _format_tenure, normalize_username
+from core.commons_explorer import (
+    CommonsFolioClient,
+    _format_tenure,
+    _is_maintenance_category,
+    _mime_short,
+    normalize_username,
+)
 
 
 class TestCommonsFolio(unittest.TestCase):
@@ -25,6 +31,11 @@ class TestCommonsFolio(unittest.TestCase):
         self.assertEqual(normalize_username("User:Suyash.dwivedi"), "Suyash.dwivedi")
         self.assertEqual(normalize_username("John_Doe"), "John Doe")
         self.assertTrue(len(_format_tenure("2020-01-15")) > 0)
+        self.assertEqual(_mime_short("image/jpeg"), "JPEG")
+        self.assertEqual(_mime_short("image/svg+xml"), "SVG")
+        self.assertTrue(_is_maintenance_category("CC-Zero"))
+        self.assertTrue(_is_maintenance_category("Self-published work"))
+        self.assertFalse(_is_maintenance_category("Prayagraj"))
         with self.assertRaises(ValueError):
             normalize_username("")
         with self.assertRaises(ValueError):
@@ -247,6 +258,7 @@ class TestCommonsFolio(unittest.TestCase):
             "function safeHref(",
             "function computeStreakStats(",
             "function copyUserpageWikitext(",
+            "function copyShareLink(",
             "function exportPdf(",
             "function toggleMonthFilter(",
             "function toggleWikiFilter(",
