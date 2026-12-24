@@ -624,11 +624,20 @@
           <div class="col-6 col-lg-2">
             <select id="curationFilterSelect" class="form-select form-select-sm" onchange="applyFiltersAndRender(true)">
               <option value="">Filter: All Files</option>
-              <option value="assessed">Quality / Featured / Valued</option>
-              <option value="used">Used on Wikipedia / Wikis</option>
-              <option value="hasviews">Has Image Views (&gt; 0)</option>
-              <option value="nocat">Missing Topic Category</option>
-              <option value="nodesc">Missing Description</option>
+              <optgroup label="Impact &amp; Curation">
+                <option value="assessed">Quality / Featured / Valued</option>
+                <option value="used">Used on Wikipedia / Wikis</option>
+                <option value="hasviews">Has Image Views (&gt; 0)</option>
+                <option value="nocat">Missing Topic Category</option>
+                <option value="nodesc">Missing Description</option>
+              </optgroup>
+              <optgroup label="Resolution &amp; Format">
+                <option value="hires">High-Res (4K / 8MP+)</option>
+                <option value="fmt:JPEG">Format: JPEG</option>
+                <option value="fmt:PNG">Format: PNG</option>
+                <option value="fmt:SVG">Format: SVG</option>
+                <option value="fmt:WEBP">Format: WEBP</option>
+              </optgroup>
             </select>
           </div>
 
@@ -1633,6 +1642,8 @@
         if (curationVal === 'nodesc' && (item.description || '').trim().length > 0) return false;
         if (curationVal === 'used' && !(item.usage_count > 0)) return false;
         if (curationVal === 'hasviews' && !(item.views_24m > 0)) return false;
+        if (curationVal === 'hires' && !((item.megapixels || 0) >= 8 || (item.width || 0) >= 3840 || (item.height || 0) >= 2160)) return false;
+        if (curationVal.startsWith('fmt:') && (item.mime_short || '').toUpperCase() !== curationVal.slice(4)) return false;
 
         if (!tokens.length) return true;
         const haystack = `${item.short_title} ${(item.categories || []).join(' ')} ${item.description}`.toLowerCase();
@@ -1684,8 +1695,10 @@
           hasviews: 'Has Views (>0)',
           nocat: 'Missing Topic Category',
           nodesc: 'Missing Description',
+          hires: 'High-Res (4K / 8MP+)',
         };
-        pills.push({ label: `Filter: ${labelMap[curationVal] || curationVal}`, action: 'clearCurationFilter()' });
+        const pillText = curationVal.startsWith('fmt:') ? `Format: ${curationVal.slice(4)}` : (labelMap[curationVal] || curationVal);
+        pills.push({ label: `Filter: ${pillText}`, action: 'clearCurationFilter()' });
       }
       if (rawKw) {
         pills.push({ label: `Search: "${rawKw}"`, action: 'clearKeywordFilter()' });
