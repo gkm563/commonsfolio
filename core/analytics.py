@@ -1,7 +1,7 @@
 """Pure portfolio & upload streak analytics helpers for CommonsFolio."""
 
 from collections import Counter
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Optional
 
 
@@ -60,7 +60,9 @@ def compute_upload_streak(
             best_start = run_start
             best_end = cur_day
 
-    today = (reference_day or datetime.utcnow()).replace(hour=0, minute=0, second=0, microsecond=0)
+    today = (reference_day or datetime.now(timezone.utc).replace(tzinfo=None)).replace(
+        hour=0, minute=0, second=0, microsecond=0
+    )
     yesterday = today - timedelta(days=1)
     latest_day = sorted_days[-1]
     current_streak = 0
