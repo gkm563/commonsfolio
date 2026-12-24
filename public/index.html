@@ -678,6 +678,7 @@
 
         <!-- Collapsible Topic & Year Analytics Panel -->
         <div id="analyticsDrawer" class="mt-3 pt-3 border-top d-none">
+          <div id="portfolioInsightsBar" class="d-flex flex-wrap gap-2 align-items-center mb-3 pb-2 border-bottom small"></div>
           <div class="row g-3">
             <div class="col-lg-7">
               <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
@@ -1370,6 +1371,46 @@
 
     function renderAnalyticsDrawer() {
       const total = Math.max(1, allItems.length);
+      const insightsEl = document.getElementById('portfolioInsightsBar');
+      if (insightsEl) {
+        let totalBytes = 0, descOk = 0, catOk = 0, hiRes = 0;
+        const mimeMap = new Map();
+        for (const it of allItems) {
+          totalBytes += Number(it.size || 0);
+          if ((it.description || '').trim()) descOk++;
+          if ((it.topic_categories || []).length > 0) catOk++;
+          if ((it.megapixels || 0) >= 8 || (it.width || 0) >= 3840) hiRes++;
+          const ms = it.mime_short || 'FILE';
+          mimeMap.set(ms, (mimeMap.get(ms) || 0) + 1);
+        }
+        const totalMb = totalBytes / (1024 * 1024);
+        const storageStr = totalMb >= 1024 ? `${(totalMb / 1024).toFixed(2)} GB` : `${totalMb.toFixed(1)} MB`;
+        const avgMb = (totalMb / total).toFixed(2);
+        const descPct = Math.round((descOk / total) * 100);
+        const catPct = Math.round((catOk / total) * 100);
+        const missingDesc = allItems.length - descOk;
+        const missingCat = allItems.length - catOk;
+        const topFormats = Array.from(mimeMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 4)
+          .map(([f, n]) => `${escapeHtml(f)}: ${n}`).join(' &bull; ');
+
+        insightsEl.innerHTML = `
+          <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle py-1 px-2">
+            <i class="bi bi-hdd-stack me-1"></i>Storage: ${storageStr} (avg ${avgMb} MB)
+          </span>
+          <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle py-1 px-2">
+            <i class="bi bi-card-text me-1"></i>Descriptions: ${descPct}%
+          </span>
+          <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle py-1 px-2">
+            <i class="bi bi-tags me-1"></i>Topic Tagged: ${catPct}%
+          </span>
+          <span class="badge bg-secondary-subtle text-secondary-emphasis border py-1 px-2">
+            <i class="bi bi-aspect-ratio me-1"></i>4K/8MP+: ${hiRes} &bull; ${topFormats || '—'}
+          </span>
+          ${missingCat > 0 ? `<button type="button" class="btn btn-sm btn-outline-warning py-0 px-2" onclick="setCurationFilter('nocat')">Fix ${missingCat} Uncategorized</button>` : ''}
+          ${missingDesc > 0 ? `<button type="button" class="btn btn-sm btn-outline-warning py-0 px-2" onclick="setCurationFilter('nodesc')">Fix ${missingDesc} No Description</button>` : ''}
+        `;
+      }
+
       const q = (document.getElementById('topicTableFilter')?.value || '').trim().toLowerCase();
       const rows = q
         ? cachedTopicCounts.filter(([cat]) => cat.toLowerCase().includes(q))
