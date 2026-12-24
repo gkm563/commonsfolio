@@ -9,7 +9,8 @@ test:suite:
   script:
     - python -m pip install --upgrade pip
     - pip install -r requirements.txt
-    - python test_explorer.py
+    - python -m unittest test_analytics.py test_explorer.py
+    - python -c "import json, xml.etree.ElementTree as ET; json.load(open('toolinfo.json')); ET.parse('static/sitemap.xml'); assert open('static/index.html','rb').read() == open('public/index.html','rb').read(), 'static/public out of sync'"
     - python -c "import app; assert callable(app.app); print('CommonsFolio WSGI app verified')"
   rules:
     - if: '$CI_COMMIT_BRANCH'
