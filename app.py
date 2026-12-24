@@ -187,6 +187,7 @@ class ExplorerHandler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
         self._send_security_headers()
         self.end_headers()
         self.wfile.write(body)
@@ -257,6 +258,19 @@ _STATUS_TEXT = {
 }
 
 
+def _wsgi_json(start_response, status: int, payload: Dict[str, Any]):
+    body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    start_response(
+        _STATUS_TEXT.get(status, f"{status} Error"),
+        [
+            ("Content-Type", "application/json; charset=utf-8"),
+            ("Content-Length", str(len(body))),
+            ("Cache-Control", "no-store"),
+        ] + SECURITY_HEADERS,
+    )
+    return [body]
+
+
 def app(environ, start_response):
     """PEP 3333 WSGI entry point for Wikimedia Toolforge (uWSGI / Gunicorn) & Vercel."""
     method = (environ.get("REQUEST_METHOD") or "GET").upper()
@@ -266,24 +280,16 @@ def app(environ, start_response):
         try:
             length = int(environ.get("CONTENT_LENGTH") or 0)
         except ValueError:
-            body = json.dumps({"success": False, "error": "Invalid Content-Length."}).encode("utf-8")
-            start_response("400 Bad Request", [("Content-Type", "application/json; charset=utf-8"), ("Content-Length", str(len(body)))] + SECURITY_HEADERS)
-            return [body]
+            return _wsgi_json(start_response, 400, {"success": False, "error": "Invalid Content-Length."})
         if length < 0 or length > MAX_JSON_BODY_BYTES:
-            body = json.dumps({"success": False, "error": "Request body exceeds 64 KB limit."}).encode("utf-8")
-            start_response("413 Payload Too Large", [("Content-Type", "application/json; charset=utf-8"), ("Content-Length", str(len(body)))] + SECURITY_HEADERS)
-            return [body]
+            return _wsgi_json(start_response, 413, {"success": False, "error": "Request body exceeds 64 KB limit."})
         wsgi_input = environ.get("wsgi.input")
         raw_body = wsgi_input.read(length) if wsgi_input and length > 0 else b"{}"
         status, payload = _handle_api_post(path, raw_body)
-        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-        start_response(_STATUS_TEXT.get(status, f"{status} Error"), [("Content-Type", "application/json; charset=utf-8"), ("Content-Length", str(len(body)))] + SECURITY_HEADERS)
-        return [body]
+        return _wsgi_json(start_response, status, payload)
 
     if method != "GET":
-        body = json.dumps({"success": False, "error": "Method Not Allowed"}).encode("utf-8")
-        start_response("405 Method Not Allowed", [("Content-Type", "application/json; charset=utf-8"), ("Content-Length", str(len(body)))] + SECURITY_HEADERS)
-        return [body]
+        return _wsgi_json(start_response, 405, {"success": False, "error": "Method Not Allowed"})
 
     qs = environ.get("QUERY_STRING") or ""
     query = urllib.parse.parse_qs(qs)
@@ -297,9 +303,7 @@ def app(environ, start_response):
 
     if path.startswith("/api/") or path == "/healthz":
         status, payload = _handle_api_get(path, query)
-        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-        start_response(_STATUS_TEXT.get(status, f"{status} Error"), [("Content-Type", "application/json; charset=utf-8"), ("Content-Length", str(len(body)))] + SECURITY_HEADERS)
-        return [body]
+        return _wsgi_json(start_response, status, payload)
 
     safe_file = resolve_safe_static_path(path)
     if safe_file:
