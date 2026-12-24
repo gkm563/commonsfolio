@@ -885,12 +885,32 @@
         const u = currentUser?.username || document.getElementById('usernameInput')?.value.trim();
         if (u) params.set('user', u);
         if (activeCategoryFilter) params.set('cat', activeCategoryFilter);
+        if (activeMonthFilter) params.set('month', activeMonthFilter);
+        const yr = document.getElementById('yearFilterSelect')?.value;
+        if (yr) params.set('year', yr);
+        const flt = document.getElementById('curationFilterSelect')?.value;
+        if (flt) params.set('filter', flt);
+        if (viewMode === 'table') params.set('view', 'table');
         const q = document.getElementById('keywordInput')?.value.trim();
         if (q) params.set('q', q);
         const qs = params.toString();
         const target = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
         window.history.replaceState(null, '', target);
       } catch (e) {}
+    }
+
+    async function copyShareLink() {
+      syncUrlParams();
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        const btn = document.getElementById('copyShareLinkBtn');
+        if (btn) {
+          btn.innerHTML = '<i class="bi bi-check2 me-1"></i>Link Copied!';
+          setTimeout(() => { btn.innerHTML = '<i class="bi bi-share me-1"></i>Share Link'; }, 2000);
+        }
+      } catch (e) {
+        alert('Clipboard copy blocked by browser.');
+      }
     }
 
     const RECENT_USERS_KEY = 'commonsfolio_recent_users_v1';
@@ -1127,7 +1147,10 @@
             ${tenureBadge}
             ${groupsStr}
           </div>
-          <div>
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <button type="button" id="copyShareLinkBtn" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="copyShareLink()">
+              <i class="bi bi-share me-1"></i>Share Link
+            </button>
             <a href="${safeHref(u.list_files_url)}" target="_blank" rel="noopener noreferrer" class="text-decoration-none fw-semibold">
               Special:ListFiles <i class="bi bi-box-arrow-up-right"></i>
             </a>
@@ -2052,8 +2075,16 @@
       const qs = new URLSearchParams(window.location.search);
       const urlUser = qs.get('user');
       const urlCat = qs.get('cat');
+      const urlMonth = qs.get('month');
+      const urlYear = qs.get('year');
+      const urlFilter = qs.get('filter');
+      const urlView = qs.get('view');
       const urlQ = qs.get('q');
       if (urlCat) activeCategoryFilter = urlCat;
+      if (urlMonth) activeMonthFilter = urlMonth;
+      if (urlYear) document.getElementById('yearFilterSelect').value = urlYear;
+      if (urlFilter) document.getElementById('curationFilterSelect').value = urlFilter;
+      if (urlView === 'table') setViewMode('table');
       if (urlQ) document.getElementById('keywordInput').value = urlQ;
       if (urlUser) {
         document.getElementById('usernameInput').value = urlUser;
