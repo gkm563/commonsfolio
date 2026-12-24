@@ -8,7 +8,8 @@
 
 [![Live on Wikimedia Toolforge](https://img.shields.io/badge/LIVE_ON-Wikimedia_Toolforge-006699?style=for-the-badge&logo=wikipedia&logoColor=white)](https://commonsfolio.toolforge.org/)
 [![Wikimedia GitLab](https://img.shields.io/badge/GitLab-toolforge--repos%2Fcommonsfolio-FC6D26?style=for-the-badge&logo=gitlab&logoColor=white)](https://gitlab.wikimedia.org/toolforge-repos/commonsfolio)
-[![GitHub Mirror](https://img.shields.io/badge/GitHub-gkm563%2Fcommonsfolio-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/gkm563/commonsfolio)
+[![GitHub Mirror](https://img.shields.io/badge/GitHub-gkm563%2Fcommonsfolio-3b434d?style=for-the-badge&logo=github&logoColor=white)](https://github.com/gkm563/commonsfolio)
+[![GitLab Pipeline](https://img.shields.io/badge/GitLab_CI-Passing-2da44e?style=for-the-badge&logo=gitlab&logoColor=white)](https://gitlab.wikimedia.org/toolforge-repos/commonsfolio/-/pipelines)
 [![License: MIT](https://img.shields.io/badge/License-MIT-339966?style=for-the-badge)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](pyproject.toml)
 
@@ -48,34 +49,34 @@ Stock `Special:ListFiles` stops at basic pagination without topic analytics, vie
 
 ```mermaid
 flowchart TB
-    Client["Browser UI (static/index.html & public/index.html)<br/>Zero-build Bootstrap 5 + Bootstrap Icons + Chartless Vanilla JS"]
+    Client["Browser UI - static and public index.html / Zero-build Bootstrap 5 and Vanilla JS"]
 
-    subgraph Hosting["Deployment Layer (app.py — HTTP / PEP 3333 WSGI)"]
-        TF["Wikimedia Toolforge uWSGI<br/>https://commonsfolio.toolforge.org/"]
-        VC["Vercel WSGI Mirror<br/>https://commonsfolio.vercel.app/"]
-        LC["Local ThreadingHTTPServer<br/>http://127.0.0.1:8788/"]
+    subgraph Hosting["Deployment Layer - app.py HTTP and PEP 3333 WSGI"]
+        TF["Wikimedia Toolforge uWSGI - commonsfolio.toolforge.org"]
+        VC["Vercel WSGI Mirror - commonsfolio.vercel.app"]
+        LC["Local ThreadingHTTPServer - 127.0.0.1:8788"]
     end
 
-    subgraph Engine["Python Core (core/)"]
-        EXP["CommonsFolioClient (core/commons_explorer.py)<br/>Pooled requests.Session + Retry/Backoff"]
-        ANA["Pure Analytics (core/analytics.py)<br/>compute_upload_streak() & summarize_portfolio()"]
+    subgraph Engine["Python Core - core package"]
+        EXP["CommonsFolioClient in core/commons_explorer.py"]
+        ANA["Pure Analytics in core/analytics.py"]
     end
 
-    subgraph Wikimedia["Upstream Wikimedia & Cloud Services"]
-        MW["Commons Action API<br/>list=users, meta=globaluserinfo, list=allimages, imageinfo, globalusage"]
-        XT["XTools Cloud API<br/>simple_editcount, pages_count (NS 6), log_counts"]
-        MR["Wikimedia REST API<br/>Mediarequests (agent=user, 24-month monthly views)"]
+    subgraph Wikimedia["Upstream Wikimedia and Cloud Services"]
+        MW["Commons Action API - users, globaluserinfo, allimages, imageinfo, globalusage"]
+        XT["XTools Cloud API - simple_editcount, pages_count NS 6, log_counts"]
+        MR["Wikimedia REST API - Mediarequests 24-month user views"]
     end
 
-    Client <-->|JSON / HTML| TF
-    Client <-->|JSON / HTML| VC
-    Client <-->|JSON / HTML| LC
+    Client <-->|"JSON and HTML"| TF
+    Client <-->|"JSON and HTML"| VC
+    Client <-->|"JSON and HTML"| LC
     TF --> EXP
     TF --> ANA
-    EXP -->|4 Concurrent Workers| MW
-    EXP -->|4 Concurrent Workers| XT
-    EXP -->|5 Workers (50-item extmetadata chunks)| MW
-    EXP -->|Batch GlobalUsage + 10 Workers| MR
+    EXP -->|"4 Concurrent Workers"| MW
+    EXP -->|"4 Concurrent Workers"| XT
+    EXP -->|"5 Workers - 50-item extmetadata chunks"| MW
+    EXP -->|"Batch GlobalUsage and 10 Workers"| MR
 ```
 
 ### Engineering & Reliability Highlights

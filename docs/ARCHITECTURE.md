@@ -8,20 +8,20 @@
 
 ```mermaid
 flowchart LR
-    U[Contributor / GLAM Reviewer] -->|HTTPS GET /| TF[Wikimedia Toolforge uWSGI / Vercel WSGI / Local 8788]
-    TF -->|Static HTML + Assets| UI[Single-Page Explorer UI]
-    UI -->|GET /api/user-info| API1[app.py WSGI Router]
-    UI -->|GET /api/user-uploads?continue=...| API1
-    UI -->|GET /api/user-summary| API1
-    UI -->|POST /api/impact-stats| API1
+    U["Contributor / GLAM Reviewer"] -->|"HTTPS GET /"| TF["Wikimedia Toolforge uWSGI / Vercel WSGI / Local 8788"]
+    TF -->|"Static HTML and Assets"| UI["Single-Page Explorer UI"]
+    UI -->|"GET /api/user-info"| API1["app.py WSGI Router"]
+    UI -->|"GET /api/user-uploads"| API1
+    UI -->|"GET /api/user-summary"| API1
+    UI -->|"POST /api/impact-stats"| API1
 
-    API1 --> C[core/commons_explorer.py]
-    API1 --> AN[core/analytics.py]
+    API1 --> C["core/commons_explorer.py"]
+    API1 --> AN["core/analytics.py"]
 
-    C -->|4 Concurrent Threads| MWU[Commons API: users + globaluserinfo]
-    C -->|4 Concurrent Threads| XTU[XTools: editcount + pages_count + log_counts]
-    C -->|250-File Cursor + 5 Threads| MWI[Commons API: allimages + imageinfo]
-    C -->|Batched GlobalUsage + 10 Threads| MED[Wikimedia REST API Mediarequests]
+    C -->|"4 Concurrent Threads"| MWU["Commons API: users and globaluserinfo"]
+    C -->|"4 Concurrent Threads"| XTU["XTools: editcount, pages_count, log_counts"]
+    C -->|"250-File Cursor and 5 Threads"| MWI["Commons API: allimages and imageinfo"]
+    C -->|"Batched GlobalUsage and 10 Threads"| MED["Wikimedia REST API Mediarequests"]
 ```
 
 ---
