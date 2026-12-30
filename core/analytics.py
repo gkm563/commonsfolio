@@ -87,7 +87,7 @@ def compute_upload_streak(
 
 
 def summarize_portfolio(items: List[Dict[str, Any]]) -> Dict[str, Any]:
-    """Aggregate storage, format, resolution, assessment, and topic stats for files."""
+    """Aggregate storage, format, resolution, license, camera, campaign, GPS, and topic stats."""
     if not items:
         return {
             "total_files": 0,
@@ -95,21 +95,30 @@ def summarize_portfolio(items: List[Dict[str, Any]]) -> Dict[str, Any]:
             "total_megabytes": 0.0,
             "high_res_4k_count": 0,
             "assessed_count": 0,
+            "geotagged_count": 0,
+            "geotagged_pct": 0.0,
             "with_description_count": 0,
             "description_coverage_pct": 0.0,
             "formats": {},
+            "licenses": {},
+            "cameras": {},
+            "campaigns": {},
             "years": {},
             "top_topics": [],
             "streak": compute_upload_streak([]),
         }
 
     formats: Counter = Counter()
+    licenses: Counter = Counter()
+    cameras: Counter = Counter()
+    campaigns: Counter = Counter()
     years: Counter = Counter()
     topics: Counter = Counter()
     timestamps: List[str] = []
     total_bytes = 0
     high_res_count = 0
     assessed_count = 0
+    geotagged_count = 0
     described_count = 0
 
     for item in items:
@@ -130,12 +139,27 @@ def summarize_portfolio(items: List[Dict[str, Any]]) -> Dict[str, Any]:
         if item.get("assessments"):
             assessed_count += 1
 
+        if item.get("has_gps") or (item.get("latitude") is not None and item.get("longitude") is not None):
+            geotagged_count += 1
+
         desc = (item.get("description") or "").strip()
         if desc:
             described_count += 1
 
         fmt = (item.get("mime_short") or "FILE").strip().upper()
         formats[fmt] += 1
+
+        lic = (item.get("license") or "").strip()
+        if lic:
+            licenses[lic] += 1
+
+        cam = (item.get("camera") or "").strip()
+        if cam:
+            cameras[cam] += 1
+
+        for camp in item.get("campaigns") or []:
+            if isinstance(camp, str) and camp.strip():
+                campaigns[camp.strip()] += 1
 
         yr = str(item.get("upload_year") or "").strip()
         if yr:
@@ -156,9 +180,14 @@ def summarize_portfolio(items: List[Dict[str, Any]]) -> Dict[str, Any]:
         "total_megabytes": round(total_bytes / (1024 * 1024), 2),
         "high_res_4k_count": high_res_count,
         "assessed_count": assessed_count,
+        "geotagged_count": geotagged_count,
+        "geotagged_pct": round((geotagged_count / count) * 100, 1) if count else 0.0,
         "with_description_count": described_count,
         "description_coverage_pct": round((described_count / count) * 100, 1) if count else 0.0,
         "formats": dict(formats.most_common()),
+        "licenses": dict(licenses.most_common(10)),
+        "cameras": dict(cameras.most_common(10)),
+        "campaigns": dict(campaigns.most_common(10)),
         "years": dict(sorted(years.items(), reverse=True)),
         "top_topics": [{"name": k, "count": v} for k, v in topics.most_common(12)],
         "streak": compute_upload_streak(timestamps),

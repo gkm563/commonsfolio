@@ -49,6 +49,10 @@ class TestCommonsFolioAnalytics(unittest.TestCase):
                 "upload_year": "2026",
                 "timestamp": "2026-12-23T10:00:00Z",
                 "description": "Sangam Ghat at dawn",
+                "license": "CC BY-SA 4.0",
+                "camera": "iPhone 15",
+                "campaigns": ["Wiki Loves Earth"],
+                "has_gps": True,
                 "assessments": ["quality"],
                 "topic_categories": ["Prayagraj", "Ganga"],
             },
@@ -61,6 +65,8 @@ class TestCommonsFolioAnalytics(unittest.TestCase):
                 "upload_year": "2025",
                 "timestamp": "2025-11-12T10:00:00Z",
                 "description": "",
+                "license": "CC0 1.0",
+                "has_gps": False,
                 "assessments": [],
                 "topic_categories": ["Prayagraj"],
             },
@@ -70,6 +76,11 @@ class TestCommonsFolioAnalytics(unittest.TestCase):
         self.assertEqual(summary["total_megabytes"], 3.0)
         self.assertEqual(summary["high_res_4k_count"], 1)
         self.assertEqual(summary["assessed_count"], 1)
+        self.assertEqual(summary["geotagged_count"], 1)
+        self.assertEqual(summary["geotagged_pct"], 50.0)
+        self.assertEqual(summary["licenses"]["CC BY-SA 4.0"], 1)
+        self.assertEqual(summary["cameras"]["iPhone 15"], 1)
+        self.assertEqual(summary["campaigns"]["Wiki Loves Earth"], 1)
         self.assertEqual(summary["with_description_count"], 1)
         self.assertEqual(summary["description_coverage_pct"], 50.0)
         self.assertEqual(summary["formats"], {"JPEG": 1, "PNG": 1})

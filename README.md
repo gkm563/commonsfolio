@@ -33,12 +33,12 @@ Stock `Special:ListFiles` stops at basic pagination without topic analytics, vie
 
 - **6 Real-Time Account & Impact KPI Cards**: `Total Images`, `Contributions` (Commons live + deleted + global edits), `Deleted Files`, `Quality / Assessed` (`Featured Pictures`, `Quality Images`, `Valued Images`), `Highest Streak` (plus active upload days and peak upload day), and `Image Views (24m)`.
 - **250-File High-Speed Streaming Gallery**: Streams paginated contributor uploads newest-first with pause/resume control, deep URL state (`?user=Gkm563`), persistent `Recent Searches` (last 10 in `localStorage`), and curated Featured Commons `Sample Contributors`.
-- **Topics, Years, Months & Cross-Wiki Breakdown**: Separates curated **Topic / Event Categories** from noisy license/maintenance templates, summarizes storage (`MB` / `GB`), `4K / 8MP+` high-res share, description coverage %, and lets you click any topic, month, or Wikipedia domain to filter instantaneously.
-- **Instant Client-Side Filters & Pill Bar**: Filter loaded files in `0 ms` by keyword, year, `Quality / Featured / Valued`, `Used on Wikis`, `Has Image Views (> 0)`, `Missing Topic Category`, `Missing Description`, `High-Res (4K / 8MP+)`, or exact format (`JPEG`, `PNG`, `SVG`, `WEBP`) with removable active filter pills (`#activeFiltersBar`).
+- **Topics, Years, Licenses, Gear & Cross-Wiki Breakdown**: Separates curated **Topic / Event Categories** from noisy maintenance templates, summarizes storage (`MB` / `GB`), `4K / 8MP+` high-res share, description coverage %, **GPS Geotagged %**, **Free Licenses**, **Camera / Gear models**, **Wiki Loves Campaigns**, **Upload Tools**, and **Active Wikimedia Wikis** &mdash; click any topic, month, license, camera, campaign, or Wikipedia domain to filter instantaneously.
+- **Instant Client-Side Filters & Pill Bar**: Filter loaded files in `0 ms` by keyword, year, `Quality / Featured / Valued`, `Used on Wikis`, `High-Res & Unused on Wikis`, `Has Image Views (> 0)`, `GPS Geotagged Photos`, `Wiki Loves / Campaigns`, `Missing Topic Category`, `Missing Description`, `High-Res (4K / 8MP+)`, or exact format (`JPEG`, `PNG`, `SVG`, `WEBP`) with removable active filter pills (`#activeFiltersBar`).
 - **One-Click Wikimedia Exports**:
   - **`Wiki Box`**: Generates a ready-to-paste MediaWiki stats box (`copyUserpageWikitext`) for your Wikimedia Userpage.
   - **`Gallery`**: Copies clean `<gallery mode="packed" heights="200">` wikitext for all filtered files.
-  - **`Copy File:...`**: Single-click `File:...` clipboard copy on gallery cards and lightbox modal.
+  - **`Copy File:...` & `Copy [[File:...]]`**: Single-click `File:...` and thumbnail embed snippet copy on cards and lightbox modal.
   - **`CSV` / `JSON` / `PDF`**: Structured data exports and clean A4 print reports.
 
 ---

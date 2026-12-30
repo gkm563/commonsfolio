@@ -278,25 +278,6 @@
       align-items: flex-end;
       gap: 4px;
     }
-    .photo-card.is-selected {
-      box-shadow: 0 0 0 2.5px #3366cc;
-      border-color: #3366cc;
-    }
-    .select-thumb-check {
-      position: absolute;
-      bottom: 6px;
-      left: 6px;
-      z-index: 3;
-      background: rgba(15, 23, 42, 0.72);
-      border-radius: 6px;
-      padding: 2px 5px;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      color: #f8fafc;
-      font-size: 0.7rem;
-      cursor: pointer;
-    }
     .res-badge {
       position: absolute;
       bottom: 6px;
@@ -643,11 +624,13 @@
           <div class="col-6 col-lg-2">
             <select id="curationFilterSelect" class="form-select form-select-sm" onchange="applyFiltersAndRender(true)">
               <option value="">Filter: All Files</option>
-              <optgroup label="Impact &amp; Curation">
+              <optgroup label="Impact &amp; Quality">
                 <option value="assessed">Quality / Featured / Valued</option>
                 <option value="used">Used on Wikipedia / Wikis</option>
                 <option value="unused_hires">High-Res &amp; Unused on Wikis</option>
                 <option value="hasviews">Has Image Views (&gt; 0)</option>
+                <option value="gps">GPS Geotagged Photos</option>
+                <option value="campaigns">Wiki Loves / Campaigns</option>
                 <option value="nocat">Missing Topic Category</option>
                 <option value="nodesc">Missing Description</option>
               </optgroup>
@@ -668,6 +651,7 @@
               <option value="views">Sort: Most Views (24m)</option>
               <option value="usage">Sort: Most Wiki Uses</option>
               <option value="resolution">Sort: Highest Res</option>
+              <option value="filesize">Sort: Largest File</option>
               <option value="title">Sort: Title A &rarr; Z</option>
             </select>
           </div>
@@ -685,11 +669,8 @@
           <div id="topCategoriesBar" class="d-flex flex-wrap gap-1 align-items-center"></div>
 
           <div class="d-flex flex-wrap gap-1">
-            <button type="button" id="analyticsToggleBtn" class="btn btn-sm btn-outline-primary fw-semibold" onclick="toggleAnalyticsDrawer()">
-              <i class="bi bi-bar-chart-line me-1"></i>Topics &amp; Years (<span id="statCategoriesBadge">0</span>)
-            </button>
-            <button type="button" id="bulkCurateToggleBtn" class="btn btn-sm btn-outline-primary fw-semibold" onclick="toggleBulkCurateDrawer()" title="Select uploaded files to bulk-add categories or generate QuickStatements">
-              <i class="bi bi-tags-fill me-1"></i>Bulk Curate (<span id="selectedCountBadge">0</span>)
+            <button type="button" id="analyticsToggleBtn" class="btn btn-sm btn-outline-primary fw-semibold" onclick="toggleAnalyticsDrawer()" title="Topics, Years, Licenses, Cameras, Campaigns &amp; Cross-Wiki Breakdown">
+              <i class="bi bi-bar-chart-line me-1"></i>Portfolio Insights (<span id="statCategoriesBadge">0</span>)
             </button>
             <button type="button" id="checkUsageBtn" class="btn btn-sm btn-outline-info fw-semibold" onclick="checkNextImpactBatch()" title="Fetch Wikimedia views &amp; cross-wiki usage for next 40 filtered photos">
               <i class="bi bi-graph-up-arrow me-1"></i>Check Views &amp; Impact (Next 40)
@@ -708,7 +689,7 @@
           </div>
         </div>
 
-        <!-- Collapsible Topic & Year Analytics Panel -->
+        <!-- Collapsible Deep Portfolio Insights Panel -->
         <div id="analyticsDrawer" class="mt-3 pt-3 border-top d-none">
           <div id="portfolioInsightsBar" class="d-flex flex-wrap gap-2 align-items-center mb-3 pb-2 border-bottom small"></div>
           <div class="row g-3">
@@ -731,91 +712,20 @@
               <div id="wikiBreakdownList" class="d-flex flex-wrap gap-1 align-items-center small"></div>
             </div>
           </div>
-        </div>
-
-        <!-- Collapsible Bulk Category & Curation Manager -->
-        <div id="bulkCurateDrawer" class="mt-3 pt-3 border-top d-none small">
-          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-            <div class="d-flex align-items-center flex-wrap gap-1">
-              <span class="badge bg-primary" id="bulkSelectedSummary">0 selected</span>
-              <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="selectVisibleItems(true)">Select Visible</button>
-              <button type="button" class="btn btn-sm btn-outline-warning py-0 px-2" onclick="selectUncategorizedItems(false)">Select Uncategorized</button>
-              <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" onclick="selectUnusedHighResItems()">Select Unused 4K+</button>
-              <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="clearSelectedItems()">Clear</button>
+          <div id="licenseCameraRow" class="row g-3 mt-1 pt-2 border-top small">
+            <div class="col-md-4">
+              <div class="fw-bold mb-1"><i class="bi bi-cc-circle text-success me-1"></i>Licenses Used</div>
+              <div id="licenseBreakdownList" class="d-flex flex-wrap gap-1"></div>
             </div>
-            <div class="d-flex flex-wrap gap-1">
-              <button type="button" id="copyVfcListBtn" class="btn btn-sm btn-outline-success py-0 px-2 fw-semibold" onclick="copySelectedVfcList()" title="Copy selected File: titles for VisualFileChange or Cat-a-lot">
-                <i class="bi bi-clipboard me-1"></i>Copy VFC / Cat-a-lot List
-              </button>
-              <button type="button" id="copyQsBtn" class="btn btn-sm btn-outline-secondary py-0 px-2 fw-semibold" onclick="copySelectedQuickStatements()" title="Copy QuickStatements P180 depicts commands">
-                <i class="bi bi-braces me-1"></i>QuickStatements (P180)
-              </button>
+            <div class="col-md-4">
+              <div class="fw-bold mb-1"><i class="bi bi-camera-fill text-primary me-1"></i>Cameras &amp; Gear</div>
+              <div id="cameraBreakdownList" class="d-flex flex-wrap gap-1"></div>
+            </div>
+            <div class="col-md-4">
+              <div class="fw-bold mb-1"><i class="bi bi-trophy-fill text-warning me-1"></i>Campaigns &amp; Upload Tools</div>
+              <div id="campaignToolBreakdownList" class="d-flex flex-wrap gap-1"></div>
             </div>
           </div>
-
-          <div class="row g-2 align-items-start mb-2">
-            <div class="col-lg-6">
-              <label class="form-label fw-semibold mb-1" for="bulkAddCatInput">Categories to Add (auto-strips <code>{{Uncategorized}}</code>)</label>
-              <div class="input-group input-group-sm">
-                <input type="text" id="bulkAddCatInput" class="form-control" placeholder="Type Wikimedia Commons category..." oninput="debouncedBulkCatAutocomplete(this.value)" onkeydown="if (event.key === 'Enter') { event.preventDefault(); addStagedCategoryFromInput(); }">
-                <button type="button" class="btn btn-primary fw-semibold" onclick="addStagedCategoryFromInput()">+ Stage</button>
-                <button type="button" class="btn btn-outline-secondary" onclick="fetchBulkCategorySuggestions()" title="Suggest Commons categories from selected filenames"><i class="bi bi-stars me-1"></i>Suggest</button>
-              </div>
-              <div id="bulkCatAutocomplete" class="list-group position-relative mt-1 d-none" style="z-index: 25;"></div>
-              <div id="bulkSuggestedCats" class="d-none d-flex flex-wrap gap-1 align-items-center mt-1"></div>
-              <div id="stagedAddCatsChips" class="d-flex flex-wrap gap-1 mt-1"></div>
-            </div>
-            <div class="col-lg-3">
-              <label class="form-label fw-semibold mb-1" for="bulkRemoveCatInput">Remove Category (optional)</label>
-              <input type="text" id="bulkRemoveCatInput" class="form-control form-control-sm" placeholder="e.g. Old Category">
-            </div>
-            <div class="col-lg-3">
-              <label class="form-label fw-semibold mb-1" for="bulkDepictsQid">Depicts Q-ID (for QuickStatements)</label>
-              <input type="text" id="bulkDepictsQid" class="form-control form-control-sm" placeholder="e.g. Q184775">
-            </div>
-          </div>
-
-          <div class="p-2 rounded border bg-body-tertiary mb-2">
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-              <div class="d-flex align-items-center flex-wrap gap-2">
-                <button type="button" id="curatePreviewBtn" class="btn btn-sm btn-outline-primary fw-semibold" onclick="runBulkCuratePreview()">
-                  <i class="bi bi-eye me-1"></i>1. Dry-Run Diff Preview
-                </button>
-                <button type="button" id="curateApplyBtn" class="btn btn-sm btn-success fw-semibold" onclick="runBulkCurateApply()">
-                  <i class="bi bi-cloud-check me-1"></i>2. Apply Live to Commons
-                </button>
-                <button type="button" id="curateStopBtn" class="btn btn-sm btn-danger d-none" onclick="stopBulkCurate()">Stop</button>
-              </div>
-              <span class="text-muted" style="font-size: 0.74rem;"><i class="bi bi-shield-lock text-success me-1"></i>Safe 1-by-1 edits (<code>assert=user</code>, <code>maxlag=5</code>). Credentials stay in tab memory only.</span>
-            </div>
-
-            <div id="curateAuthRow" class="row g-2 mt-2 pt-2 border-top align-items-end">
-              <div class="col-md-3">
-                <select id="curateAuthMode" class="form-select form-select-sm" onchange="toggleCurateAuthMode()">
-                  <option value="botpassword" selected>BotPassword (Edit permission)</option>
-                  <option value="oauth2">OAuth 2.0 Bearer Token</option>
-                </select>
-              </div>
-              <div id="curateOauthCol" class="col-md-6 d-none">
-                <input type="password" id="curateOauthInput" class="form-control form-control-sm" placeholder="Wikimedia OAuth 2.0 Bearer Token (kept in RAM only)">
-              </div>
-              <div id="curateBotCol" class="col-md-6">
-                <div class="row g-2">
-                  <div class="col-6">
-                    <input type="text" id="curateBotUserInput" class="form-control form-control-sm" placeholder="Gkm563@BotName">
-                  </div>
-                  <div class="col-6">
-                    <input type="password" id="curateBotPassInput" class="form-control form-control-sm" placeholder="BotPassword">
-                  </div>
-                </div>
-              </div>
-              <div class="col-md-3 text-muted" style="font-size: 0.72rem;">
-                Create a revocable <a href="https://commons.wikimedia.org/wiki/Special:BotPasswords" target="_blank" rel="noopener noreferrer">BotPassword</a> with <em>Edit existing pages</em> only.
-              </div>
-            </div>
-          </div>
-
-          <div id="bulkCurateResults" class="d-none border rounded p-2 bg-body-tertiary" style="max-height: 220px; overflow-y: auto;"></div>
         </div>
       </div>
 
@@ -913,6 +823,9 @@
           <button type="button" id="modalCopyTitleBtn" class="btn btn-sm btn-outline-success" data-title="" onclick="copyFileTitle(this.dataset.title, this)">
             <i class="bi bi-clipboard me-1"></i>Copy File:...
           </button>
+          <button type="button" id="modalCopyEmbedBtn" class="btn btn-sm btn-outline-secondary" data-title="" data-caption="" onclick="copyFileEmbed(this.dataset.title, this.dataset.caption, this)">
+            <i class="bi bi-code-square me-1"></i>Copy [[File:...]]
+          </button>
           <a id="modalCommonsLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary">
             <i class="bi bi-box-arrow-up-right me-1"></i>Open on Wikimedia Commons
           </a>
@@ -933,6 +846,9 @@
     let activeCategoryFilter = '';
     let activeMonthFilter = '';
     let activeWikiFilter = '';
+    let activeLicenseFilter = '';
+    let activeCameraFilter = '';
+    let activeCampaignFilter = '';
     let currentPage = 1;
     let viewMode = 'grid';
     let fetchPaused = false;
@@ -943,11 +859,11 @@
     let filterTimer = null;
     let cachedTopicCounts = [];
     let cachedYearCounts = [];
+    let cachedLicenseCounts = [];
+    let cachedCameraCounts = [];
+    let cachedCampaignCounts = [];
+    let cachedToolCounts = [];
     let cachedStreakStats = { longest: 0, longestRange: '', current: 0, activeDays: 0, bestDay: null };
-    let selectedTitles = new Set();
-    let stagedAddCategories = [];
-    let bulkCatAutocompleteTimer = null;
-    let curateStopRequested = false;
 
     function escapeHtml(str) {
       if (str === null || str === undefined) return '';
@@ -1125,14 +1041,19 @@
       isFetching = true;
       allItems = [];
       filteredItems = [];
-      selectedTitles.clear();
-      updateBulkSelectionUI();
       cachedTopicCounts = [];
       cachedYearCounts = [];
+      cachedLicenseCounts = [];
+      cachedCameraCounts = [];
+      cachedCampaignCounts = [];
+      cachedToolCounts = [];
       if (!keepInitialFilters) {
         activeCategoryFilter = '';
         activeMonthFilter = '';
         activeWikiFilter = '';
+        activeLicenseFilter = '';
+        activeCameraFilter = '';
+        activeCampaignFilter = '';
         document.getElementById('keywordInput').value = '';
         document.getElementById('yearFilterSelect').value = '';
         document.getElementById('curationFilterSelect').value = '';
@@ -1266,6 +1187,15 @@
     function renderUserProfile(u) {
       const groupsStr = (u.groups || []).length ? ` &bull; Groups: <strong>${escapeHtml(u.groups.join(', '))}</strong>` : '';
       const tenureBadge = u.tenure_text ? ` <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle">${escapeHtml(u.tenure_text)} on Commons</span>` : '';
+      const homeBadge = u.home_wiki ? ` <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">Home: ${escapeHtml(u.home_wiki)}</span>` : '';
+      const topWikis = Array.isArray(u.top_wikis) ? u.top_wikis : [];
+      const topWikisHtml = topWikis.length
+        ? `<div class="mt-2 pt-2 border-top d-flex flex-wrap align-items-center gap-1 text-muted" style="font-size: 0.76rem;">
+            <span class="fw-semibold text-body me-1"><i class="bi bi-globe2 text-info me-1"></i>Active on ${Number(u.active_wikis_count || topWikis.length)} Wikimedia wiki(s):</span>
+            ${topWikis.map(w => `<a href="${safeHref(w.url)}" target="_blank" rel="noopener noreferrer" class="badge bg-body-tertiary text-body border text-decoration-none">${escapeHtml(w.wiki)} (${fmtNum(w.editcount)})</a>`).join('')}
+          </div>`
+        : '';
+
       document.getElementById('userProfileLine').innerHTML = `
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
           <div>
@@ -1273,7 +1203,7 @@
             <a href="${safeHref(u.user_page_url)}" target="_blank" rel="noopener noreferrer" class="fw-bold text-decoration-none">User:${escapeHtml(u.username)}</a>
             &bull; <span class="text-muted">User ID:</span> <strong>#${escapeHtml(String(u.userid || '—'))}</strong>
             ${u.registration ? `&bull; <span class="text-muted">Joined:</span> <strong>${escapeHtml(u.registration)}</strong>` : ''}
-            ${tenureBadge}
+            ${tenureBadge}${homeBadge}
             ${groupsStr}
           </div>
           <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -1285,6 +1215,7 @@
             </a>
           </div>
         </div>
+        ${topWikisHtml}
       `;
 
       // Populate account-level KPIs immediately from XTools + MediaWiki
@@ -1365,6 +1296,10 @@
       const catCounts = new Map();
       const yearCounts = new Map();
       const dayCounts = new Map();
+      const licenseCounts = new Map();
+      const cameraCounts = new Map();
+      const campaignCounts = new Map();
+      const toolCounts = new Map();
       let fi = 0, qi = 0, vi = 0, assessedTotal = 0;
       let totalViews = 0, checkedCount = 0, usedFiles = 0, maxWikisSum = 0;
       let mostViewedItem = null;
@@ -1376,6 +1311,13 @@
         }
         const yr = item.upload_year || (item.upload_date || '').slice(0, 4);
         if (yr) yearCounts.set(yr, (yearCounts.get(yr) || 0) + 1);
+
+        if (item.license) licenseCounts.set(item.license, (licenseCounts.get(item.license) || 0) + 1);
+        if (item.camera) cameraCounts.set(item.camera, (cameraCounts.get(item.camera) || 0) + 1);
+        if (item.upload_tool) toolCounts.set(item.upload_tool, (toolCounts.get(item.upload_tool) || 0) + 1);
+        for (const camp of (item.campaigns || [])) {
+          campaignCounts.set(camp, (campaignCounts.get(camp) || 0) + 1);
+        }
 
         if (item.upload_date && item.upload_date.length === 10) {
           dayCounts.set(item.upload_date, (dayCounts.get(item.upload_date) || 0) + 1);
@@ -1407,6 +1349,10 @@
 
       cachedTopicCounts = Array.from(catCounts.entries()).sort((a, b) => b[1] - a[1]);
       cachedYearCounts = Array.from(yearCounts.entries()).sort((a, b) => b[0].localeCompare(a[0]));
+      cachedLicenseCounts = Array.from(licenseCounts.entries()).sort((a, b) => b[1] - a[1]);
+      cachedCameraCounts = Array.from(cameraCounts.entries()).sort((a, b) => b[1] - a[1]);
+      cachedCampaignCounts = Array.from(campaignCounts.entries()).sort((a, b) => b[1] - a[1]);
+      cachedToolCounts = Array.from(toolCounts.entries()).sort((a, b) => b[1] - a[1]);
       cachedStreakStats = computeStreakStats(dayCounts);
 
       // Keep Total Images updated with exact loaded live count when all chunks done
@@ -1541,13 +1487,14 @@
       const total = Math.max(1, allItems.length);
       const insightsEl = document.getElementById('portfolioInsightsBar');
       if (insightsEl) {
-        let totalBytes = 0, descOk = 0, catOk = 0, hiRes = 0, totalViews24m = 0, totalViewsLast = 0;
+        let totalBytes = 0, descOk = 0, catOk = 0, hiRes = 0, gpsCount = 0, totalViews24m = 0, totalViewsLast = 0;
         const mimeMap = new Map();
         for (const it of allItems) {
           totalBytes += Number(it.size || 0);
           if ((it.description || '').trim()) descOk++;
           if ((it.topic_categories || []).length > 0) catOk++;
           if ((it.megapixels || 0) >= 8 || (it.width || 0) >= 3840) hiRes++;
+          if (it.has_gps) gpsCount++;
           if (it.views_24m !== undefined) {
             totalViews24m += Number(it.views_24m || 0);
             totalViewsLast += Number(it.views_last_month || 0);
@@ -1562,6 +1509,7 @@
         const avgMb = (totalMb / total).toFixed(2);
         const descPct = Math.round((descOk / total) * 100);
         const catPct = Math.round((catOk / total) * 100);
+        const gpsPct = Math.round((gpsCount / total) * 100);
         const missingDesc = allItems.length - descOk;
         const missingCat = allItems.length - catOk;
         const topFormats = Array.from(mimeMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 4)
@@ -1577,14 +1525,17 @@
           <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle py-1 px-2">
             <i class="bi bi-tags me-1"></i>Topic Tagged: ${catPct}%
           </span>
+          <span class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle py-1 px-2" style="cursor: pointer;" onclick="setCurationFilter('gps')" title="Click to filter GPS geotagged files">
+            <i class="bi bi-geo-alt-fill me-1"></i>Geotagged: ${gpsCount} (${gpsPct}%)
+          </span>
           <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle py-1 px-2">
             <i class="bi bi-calendar-check me-1"></i>Active Days: ${activeDaysCount}${totalViews24m > 0 ? ` &bull; Last Mo Views: ${lastMonthShare}%` : ''}
           </span>
           <span class="badge bg-secondary-subtle text-secondary-emphasis border py-1 px-2">
             <i class="bi bi-aspect-ratio me-1"></i>4K/8MP+: ${hiRes} &bull; ${topFormats || '—'}
           </span>
-          ${missingCat > 0 ? `<button type="button" class="btn btn-sm btn-outline-warning py-0 px-2" onclick="setCurationFilter('nocat')">Fix ${missingCat} Uncategorized</button><button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="selectUncategorizedItems(true)">Bulk Tag ${missingCat} Uncat</button>` : ''}
-          ${missingDesc > 0 ? `<button type="button" class="btn btn-sm btn-outline-warning py-0 px-2" onclick="setCurationFilter('nodesc')">Fix ${missingDesc} No Description</button>` : ''}
+          ${missingCat > 0 ? `<button type="button" class="btn btn-sm btn-outline-warning py-0 px-2" onclick="setCurationFilter('nocat')">${missingCat} Uncategorized</button>` : ''}
+          ${missingDesc > 0 ? `<button type="button" class="btn btn-sm btn-outline-warning py-0 px-2" onclick="setCurationFilter('nodesc')">${missingDesc} No Description</button>` : ''}
         `;
       }
 
@@ -1672,6 +1623,58 @@
             : '';
         }
       }
+
+      const licBox = document.getElementById('licenseBreakdownList');
+      if (licBox) {
+        licBox.innerHTML = cachedLicenseCounts.length
+          ? cachedLicenseCounts.slice(0, 8).map(([lic, cnt]) => {
+              const isAct = activeLicenseFilter.toLowerCase() === lic.toLowerCase();
+              return `<button type="button" class="cat-chip-btn ${isAct ? 'active' : ''}" data-lic="${escapeHtml(lic)}" onclick="toggleLicenseFilter(this.dataset.lic)">${escapeHtml(lic)} (${cnt})</button>`;
+            }).join('')
+          : '<span class="text-muted">No license metadata yet.</span>';
+      }
+
+      const camBox = document.getElementById('cameraBreakdownList');
+      if (camBox) {
+        camBox.innerHTML = cachedCameraCounts.length
+          ? cachedCameraCounts.slice(0, 8).map(([cam, cnt]) => {
+              const isAct = activeCameraFilter.toLowerCase() === cam.toLowerCase();
+              return `<button type="button" class="cat-chip-btn ${isAct ? 'active' : ''}" data-cam="${escapeHtml(cam)}" onclick="toggleCameraFilter(this.dataset.cam)">${escapeHtml(cam)} (${cnt})</button>`;
+            }).join('')
+          : '<span class="text-muted">No camera category tags found.</span>';
+      }
+
+      const campBox = document.getElementById('campaignToolBreakdownList');
+      if (campBox) {
+        const campChips = cachedCampaignCounts.slice(0, 6).map(([camp, cnt]) => {
+          const isAct = activeCampaignFilter.toLowerCase() === camp.toLowerCase();
+          return `<button type="button" class="cat-chip-btn ${isAct ? 'active' : ''}" data-camp="${escapeHtml(camp)}" onclick="toggleCampaignFilter(this.dataset.camp)"><i class="bi bi-trophy me-1 text-warning"></i>${escapeHtml(camp)} (${cnt})</button>`;
+        });
+        const toolBadges = cachedToolCounts.slice(0, 4).map(([tool, cnt]) =>
+          `<span class="badge bg-body-tertiary text-body border py-1 px-2">${escapeHtml(tool)} (${cnt})</span>`
+        );
+        campBox.innerHTML = (campChips.length || toolBadges.length)
+          ? [...campChips, ...toolBadges].join('')
+          : '<span class="text-muted">No campaign or tool tags detected.</span>';
+      }
+    }
+
+    function toggleLicenseFilter(lic) {
+      activeLicenseFilter = activeLicenseFilter.toLowerCase() === lic.toLowerCase() ? '' : lic;
+      applyFiltersAndRender(true);
+      if (!document.getElementById('analyticsDrawer').classList.contains('d-none')) renderAnalyticsDrawer();
+    }
+
+    function toggleCameraFilter(cam) {
+      activeCameraFilter = activeCameraFilter.toLowerCase() === cam.toLowerCase() ? '' : cam;
+      applyFiltersAndRender(true);
+      if (!document.getElementById('analyticsDrawer').classList.contains('d-none')) renderAnalyticsDrawer();
+    }
+
+    function toggleCampaignFilter(camp) {
+      activeCampaignFilter = activeCampaignFilter.toLowerCase() === camp.toLowerCase() ? '' : camp;
+      applyFiltersAndRender(true);
+      if (!document.getElementById('analyticsDrawer').classList.contains('d-none')) renderAnalyticsDrawer();
     }
 
     function toggleMonthFilter(ym) {
@@ -1725,6 +1728,9 @@
       activeCategoryFilter = '';
       activeMonthFilter = '';
       activeWikiFilter = '';
+      activeLicenseFilter = '';
+      activeCameraFilter = '';
+      activeCampaignFilter = '';
       rebuildAnalyticsState();
       applyFiltersAndRender(true);
     }
@@ -1763,9 +1769,20 @@
         if (activeWikiFilter && !(item.usages || []).some(u => u.wiki === activeWikiFilter)) {
           return false;
         }
+        if (activeLicenseFilter && (item.license || '').toLowerCase() !== activeLicenseFilter.toLowerCase()) {
+          return false;
+        }
+        if (activeCameraFilter && (item.camera || '').toLowerCase() !== activeCameraFilter.toLowerCase()) {
+          return false;
+        }
+        if (activeCampaignFilter && !(item.campaigns || []).some(c => c.toLowerCase() === activeCampaignFilter.toLowerCase())) {
+          return false;
+        }
         if (curationVal === 'assessed' && !(item.assessments || []).length) return false;
         if (curationVal === 'nocat' && (item.topic_categories || []).length > 0) return false;
         if (curationVal === 'nodesc' && (item.description || '').trim().length > 0) return false;
+        if (curationVal === 'gps' && !item.has_gps) return false;
+        if (curationVal === 'campaigns' && !(item.campaigns || []).length) return false;
         if (curationVal === 'used' && !(item.usage_count > 0)) return false;
         if (curationVal === 'unused_hires' && !(((item.megapixels || 0) >= 8 || (item.width || 0) >= 3840) && item.usage_count === 0)) return false;
         if (curationVal === 'hasviews' && !(item.views_24m > 0)) return false;
@@ -1773,7 +1790,7 @@
         if (curationVal.startsWith('fmt:') && (item.mime_short || '').toUpperCase() !== curationVal.slice(4)) return false;
 
         if (!tokens.length) return true;
-        const haystack = `${item.short_title} ${(item.categories || []).join(' ')} ${item.description}`.toLowerCase();
+        const haystack = `${item.short_title} ${(item.categories || []).join(' ')} ${item.description} ${item.camera || ''} ${item.license || ''}`.toLowerCase();
         return tokens.every(tok => haystack.includes(tok));
       });
 
@@ -1783,6 +1800,8 @@
         filteredItems.sort((a, b) => (a.short_title || '').localeCompare(b.short_title || ''));
       } else if (sortMode === 'resolution') {
         filteredItems.sort((a, b) => ((b.width * b.height) - (a.width * a.height)));
+      } else if (sortMode === 'filesize') {
+        filteredItems.sort((a, b) => ((b.size || 0) - (a.size || 0)));
       } else if (sortMode === 'views') {
         filteredItems.sort((a, b) => ((b.views_24m ?? -1) - (a.views_24m ?? -1)) || (b.timestamp || '').localeCompare(a.timestamp || ''));
       } else if (sortMode === 'usage') {
@@ -1815,12 +1834,23 @@
       if (activeWikiFilter) {
         pills.push({ label: `Wiki: ${activeWikiFilter}`, action: 'clearWikiFilter()' });
       }
+      if (activeLicenseFilter) {
+        pills.push({ label: `License: ${activeLicenseFilter}`, action: 'clearLicenseFilter()' });
+      }
+      if (activeCameraFilter) {
+        pills.push({ label: `Camera: ${activeCameraFilter}`, action: 'clearCameraFilter()' });
+      }
+      if (activeCampaignFilter) {
+        pills.push({ label: `Campaign: ${activeCampaignFilter}`, action: 'clearCampaignFilter()' });
+      }
       if (curationVal) {
         const labelMap = {
           assessed: 'Quality / Featured / Valued',
           used: 'Used on Wikis',
           unused_hires: 'High-Res & Unused on Wikis',
           hasviews: 'Has Views (>0)',
+          gps: 'GPS Geotagged',
+          campaigns: 'Wiki Loves / Campaigns',
           nocat: 'Missing Topic Category',
           nodesc: 'Missing Description',
           hires: 'High-Res (4K / 8MP+)',
@@ -1853,6 +1883,9 @@
     function clearYearFilter() { const el = document.getElementById('yearFilterSelect'); if (el) el.value = ''; applyFiltersAndRender(true); }
     function clearMonthFilter() { activeMonthFilter = ''; applyFiltersAndRender(true); }
     function clearWikiFilter() { activeWikiFilter = ''; applyFiltersAndRender(true); }
+    function clearLicenseFilter() { activeLicenseFilter = ''; applyFiltersAndRender(true); }
+    function clearCameraFilter() { activeCameraFilter = ''; applyFiltersAndRender(true); }
+    function clearCampaignFilter() { activeCampaignFilter = ''; applyFiltersAndRender(true); }
     function clearCurationFilter() { const el = document.getElementById('curationFilterSelect'); if (el) el.value = ''; applyFiltersAndRender(true); }
     function clearKeywordFilter() { const el = document.getElementById('keywordInput'); if (el) el.value = ''; applyFiltersAndRender(true); }
 
@@ -1928,10 +1961,9 @@
               <table class="table table-hover align-middle mb-0 small">
                 <thead>
                   <tr>
-                    <th style="width: 34px;"><input type="checkbox" class="form-check-input" title="Select / clear current page" onclick="selectVisibleItems(this.checked)"></th>
                     <th style="width: 78px;">Photo</th>
                     <th>Filename &amp; Description</th>
-                    <th>Categories</th>
+                    <th>Categories &amp; Meta</th>
                     <th style="width: 96px;">Views (24m)</th>
                     <th style="width: 96px;">Wiki Uses</th>
                     <th style="width: 100px;">Date</th>
@@ -1941,10 +1973,13 @@
                 <tbody>
                   ${pageItems.map((it, localIdx) => {
                     const globalIdx = startIdx + localIdx;
-                    const isSel = selectedTitles.has(it.title);
                     const cats = (it.topic_categories || []).slice(0, 4).map(c =>
                       `<span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle me-1 mb-1">${highlightText(c, tokens)}</span>`
                     ).join('');
+                    const extraMeta = [
+                      it.license ? `<span class="badge bg-success-subtle text-success-emphasis border border-success-subtle me-1">${escapeHtml(it.license)}</span>` : '',
+                      it.has_gps ? `<span class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle me-1" title="Geotagged"><i class="bi bi-geo-alt-fill"></i></span>` : '',
+                    ].join('');
                     const viewCell = it.views_24m === undefined
                       ? '<span class="text-muted">—</span>'
                       : `<span class="fw-semibold">${fmtNum(it.views_24m)}</span>`;
@@ -1952,8 +1987,7 @@
                       ? '<span class="text-muted">—</span>'
                       : (it.usage_count > 0 ? `<span class="badge bg-info text-dark">${it.usage_count} (${it.wiki_count}w)</span>` : '<span class="text-muted">0</span>');
                     return `
-                      <tr class="${isSel ? 'table-primary' : ''}">
-                        <td><input type="checkbox" class="form-check-input" ${isSel ? 'checked' : ''} data-title="${escapeHtml(it.title)}" onclick="toggleSelectFile(this.dataset.title, this.checked)"></td>
+                      <tr>
                         <td>
                           <img src="${safeHref(it.thumburl)}" loading="lazy" alt="" onerror="this.onerror=null;this.src=FALLBACK_SVG" style="width: 68px; height: 50px; object-fit: cover; border-radius: 6px; cursor: pointer;" onclick="openModal(${globalIdx})">
                         </td>
@@ -1961,7 +1995,7 @@
                           <a href="${safeHref(it.descriptionurl)}" target="_blank" rel="noopener noreferrer" class="fw-semibold text-decoration-none">${highlightText(it.short_title, tokens)}</a>
                           ${it.description ? `<div class="text-muted line-clamp-2 mt-1">${highlightText(it.description, tokens)}</div>` : ''}
                         </td>
-                        <td>${cats || '<span class="text-muted">—</span>'}</td>
+                        <td>${extraMeta}${cats || '<span class="text-muted">—</span>'}</td>
                         <td>${viewCell}</td>
                         <td>${useCell}</td>
                         <td>${escapeHtml(it.upload_date)}</td>
@@ -1981,21 +2015,16 @@
         <div class="photo-grid">
           ${pageItems.map((it, localIdx) => {
             const globalIdx = startIdx + localIdx;
-            const isSel = selectedTitles.has(it.title);
             const cats = (it.topic_categories || []).slice(0, 3).map(c =>
               `<span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle text-truncate" style="max-width: 190px;" title="${escapeHtml(c)}">${highlightText(c, tokens)}</span>`
             ).join('');
             return `
-              <div class="photo-card${isSel ? ' is-selected' : ''}" data-title="${escapeHtml(it.title)}">
+              <div class="photo-card">
                 <div class="thumb-wrap" onclick="openModal(${globalIdx})">
                   ${_assessmentBadges(it.assessments)}
                   ${_impactBadges(it)}
                   <img src="${safeHref(it.thumburl)}" loading="lazy" alt="${escapeHtml(it.short_title)}" onerror="this.onerror=null;this.src=FALLBACK_SVG">
-                  <label class="select-thumb-check" onclick="event.stopPropagation()" title="Select file for Bulk Curate">
-                    <input type="checkbox" class="form-check-input mt-0" ${isSel ? 'checked' : ''} data-title="${escapeHtml(it.title)}" onchange="toggleSelectFile(this.dataset.title, this.checked)">
-                    <span>${isSel ? 'Selected' : 'Select'}</span>
-                  </label>
-                  <span class="res-badge">${it.width}&times;${it.height}</span>
+                  <span class="res-badge">${it.width}&times;${it.height}${it.has_gps ? ' &bull; GPS' : ''}</span>
                 </div>
                 <div class="p-2 d-flex flex-column flex-grow-1 justify-content-between gap-1 small">
                   <div>
@@ -2004,7 +2033,7 @@
                     <div class="d-flex flex-wrap gap-1">${cats}</div>
                   </div>
                   <div class="d-flex justify-content-between align-items-center pt-1 mt-1 border-top text-muted" style="font-size: 0.72rem;">
-                    <span><i class="bi bi-calendar3 me-1"></i>${escapeHtml(it.upload_date)}</span>
+                    <span><i class="bi bi-calendar3 me-1"></i>${escapeHtml(it.upload_date)}${it.license ? ` &bull; ${escapeHtml(it.license)}` : ''}</span>
                     <span class="d-inline-flex align-items-center gap-2">
                       <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-success" style="font-size: 0.74rem;" data-title="${escapeHtml(it.title)}" onclick="copyFileTitle(this.dataset.title, this)" title="Copy exact File: title">Copy</button>
                       <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size: 0.74rem;" onclick="openModal(${globalIdx})">Details</button>
@@ -2080,6 +2109,11 @@
       document.getElementById('modalTitle').textContent = it.title;
       const modalCopyBtn = document.getElementById('modalCopyTitleBtn');
       if (modalCopyBtn) modalCopyBtn.dataset.title = it.title;
+      const modalEmbedBtn = document.getElementById('modalCopyEmbedBtn');
+      if (modalEmbedBtn) {
+        modalEmbedBtn.dataset.title = it.title;
+        modalEmbedBtn.dataset.caption = (it.description || it.short_title || '').slice(0, 120);
+      }
       const modalImg = document.getElementById('modalImage');
       modalImg.onerror = function() { this.onerror = null; this.src = FALLBACK_SVG; };
       modalImg.src = safeHref(it.thumburl);
@@ -2091,6 +2125,10 @@
 
       const viewsHtml = it.views_24m !== undefined
         ? `<div class="alert alert-info py-2 px-3 small mb-2"><strong>Wikimedia Image Views:</strong> ${Number(it.views_24m).toLocaleString()} (last 24 months) &bull; Last month: ${Number(it.views_last_month || 0).toLocaleString()} &bull; Cross-wiki embeds: ${it.usage_count || 0}</div>`
+        : '';
+
+      const gpsHtml = it.has_gps
+        ? `<div class="col-sm-4"><strong>GPS:</strong> <a href="https://www.openstreetmap.org/?mlat=${encodeURIComponent(it.latitude)}&mlon=${encodeURIComponent(it.longitude)}#map=16/${encodeURIComponent(it.latitude)}/${encodeURIComponent(it.longitude)}" target="_blank" rel="noopener noreferrer">${it.latitude}, ${it.longitude}</a></div>`
         : '';
 
       let usageHtml = '';
@@ -2107,11 +2145,31 @@
           <div class="col-sm-4"><strong>Upload Date:</strong> ${escapeHtml(it.upload_date)}</div>
           <div class="col-sm-4"><strong>EXIF Date:</strong> ${escapeHtml(it.date_taken || '—')}</div>
           <div class="col-sm-4"><strong>Size:</strong> ${it.width}&times;${it.height} (${(it.size / 1024 / 1024).toFixed(2)} MB)</div>
+          ${it.license ? `<div class="col-sm-4"><strong>License:</strong> ${escapeHtml(it.license)}</div>` : ''}
+          ${it.camera ? `<div class="col-sm-4"><strong>Camera:</strong> ${escapeHtml(it.camera)}</div>` : ''}
+          ${it.upload_tool ? `<div class="col-sm-4"><strong>Tool:</strong> ${escapeHtml(it.upload_tool)}</div>` : ''}
+          ${gpsHtml}
         </div>
         <div><strong>Categories (click to filter):</strong><div class="mt-1">${catButtons || 'None'}</div></div>
         ${usageHtml}
       `;
       bootstrap.Modal.getOrCreateInstance(document.getElementById('photoDetailModal')).show();
+    }
+
+    async function copyFileEmbed(title, caption, btnEl) {
+      if (!title) return;
+      const cleanCap = String(caption || title).replace(/\|/g, '-').trim();
+      const snippet = `[[${title}|thumb|${cleanCap}]]`;
+      try {
+        await navigator.clipboard.writeText(snippet);
+        if (btnEl) {
+          const origHtml = btnEl.innerHTML;
+          btnEl.innerHTML = '<i class="bi bi-check2 me-1"></i>Copied!';
+          setTimeout(() => { btnEl.innerHTML = origHtml; }, 1600);
+        }
+      } catch (e) {
+        alert('Clipboard copy blocked by browser.');
+      }
     }
 
     async function copyFileTitle(title, btnEl) {
@@ -2125,398 +2183,6 @@
         }
       } catch (e) {
         alert('Clipboard copy blocked by browser.');
-      }
-    }
-
-    function toggleBulkCurateDrawer(forceOpen) {
-      const drawer = document.getElementById('bulkCurateDrawer');
-      const btn = document.getElementById('bulkCurateToggleBtn');
-      if (!drawer) return;
-      const shouldOpen = forceOpen === true ? true : (forceOpen === false ? false : drawer.classList.contains('d-none'));
-      drawer.classList.toggle('d-none', !shouldOpen);
-      if (btn) btn.classList.toggle('active', shouldOpen);
-    }
-
-    function toggleCurateAuthMode() {
-      const mode = document.getElementById('curateAuthMode')?.value || 'botpassword';
-      document.getElementById('curateOauthCol')?.classList.toggle('d-none', mode !== 'oauth2');
-      document.getElementById('curateBotCol')?.classList.toggle('d-none', mode !== 'botpassword');
-    }
-
-    function updateBulkSelectionUI() {
-      const count = selectedTitles.size;
-      const badge = document.getElementById('selectedCountBadge');
-      if (badge) badge.textContent = String(count);
-      const sum = document.getElementById('bulkSelectedSummary');
-      if (sum) sum.textContent = `${count} selected`;
-    }
-
-    function toggleSelectFile(title, isChecked) {
-      if (!title) return;
-      if (isChecked) selectedTitles.add(title);
-      else selectedTitles.delete(title);
-      updateBulkSelectionUI();
-      document.querySelectorAll('#resultsContainer [data-title]').forEach(el => {
-        if (el.dataset.title !== title) return;
-        if (el.classList.contains('photo-card')) {
-          el.classList.toggle('is-selected', Boolean(isChecked));
-          const span = el.querySelector('.select-thumb-check span');
-          if (span) span.textContent = isChecked ? 'Selected' : 'Select';
-        } else if (el.tagName === 'INPUT') {
-          el.checked = Boolean(isChecked);
-        }
-      });
-    }
-
-    function selectVisibleItems(selectOn) {
-      const perVal = document.getElementById('perPageSelect')?.value || '200';
-      const pageSize = Math.min(500, Math.max(20, parseInt(perVal, 10) || 200));
-      const startIdx = (currentPage - 1) * pageSize;
-      const pageItems = filteredItems.slice(startIdx, startIdx + pageSize);
-      pageItems.forEach(it => {
-        if (selectOn) selectedTitles.add(it.title);
-        else selectedTitles.delete(it.title);
-      });
-      updateBulkSelectionUI();
-      renderCurrentPage();
-    }
-
-    function selectUncategorizedItems(openDrawer) {
-      let added = 0;
-      allItems.forEach(it => {
-        if (!(it.topic_categories || []).length) {
-          selectedTitles.add(it.title);
-          added++;
-        }
-      });
-      updateBulkSelectionUI();
-      if (openDrawer !== false) toggleBulkCurateDrawer(true);
-      renderCurrentPage();
-      if (!added) {
-        const resEl = document.getElementById('bulkCurateResults');
-        if (resEl) {
-          resEl.classList.remove('d-none');
-          resEl.innerHTML = '<div class="text-muted">All loaded files already have at least one topic category.</div>';
-        }
-      }
-    }
-
-    function selectUnusedHighResItems() {
-      let added = 0;
-      allItems.forEach(it => {
-        if (((it.megapixels || 0) >= 8 || (it.width || 0) >= 3840) && it.usage_count === 0) {
-          selectedTitles.add(it.title);
-          added++;
-        }
-      });
-      updateBulkSelectionUI();
-      toggleBulkCurateDrawer(true);
-      renderCurrentPage();
-      if (!added) {
-        const resEl = document.getElementById('bulkCurateResults');
-        if (resEl) {
-          resEl.classList.remove('d-none');
-          resEl.innerHTML = '<div class="text-muted">No unused 4K/8MP+ photos found in the checked batch yet (click Check Views &amp; Impact first).</div>';
-        }
-      }
-    }
-
-    function clearSelectedItems() {
-      selectedTitles.clear();
-      updateBulkSelectionUI();
-      renderCurrentPage();
-    }
-
-    function renderStagedAddCategories() {
-      const box = document.getElementById('stagedAddCatsChips');
-      if (!box) return;
-      box.innerHTML = stagedAddCategories.map((c, idx) => `
-        <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle d-inline-flex align-items-center gap-1 py-1 px-2">
-          Category:${escapeHtml(c)}
-          <button type="button" class="btn-close" style="font-size: 0.55rem;" aria-label="Remove category" onclick="removeStagedCategory(${idx})"></button>
-        </span>
-      `).join('');
-    }
-
-    function addStagedCategory(rawName) {
-      const parts = String(rawName || '').split(',').map(x => x.replace(/^Category\s*:\s*/i, '').trim()).filter(Boolean);
-      parts.forEach(c => {
-        if (!stagedAddCategories.some(x => x.toLowerCase() === c.toLowerCase())) {
-          stagedAddCategories.push(c);
-        }
-      });
-      const inp = document.getElementById('bulkAddCatInput');
-      if (inp) inp.value = '';
-      document.getElementById('bulkCatAutocomplete')?.classList.add('d-none');
-      renderStagedAddCategories();
-    }
-
-    function addStagedCategoryFromInput() {
-      const val = document.getElementById('bulkAddCatInput')?.value || '';
-      if (val.trim()) addStagedCategory(val);
-    }
-
-    function removeStagedCategory(idx) {
-      stagedAddCategories.splice(idx, 1);
-      renderStagedAddCategories();
-    }
-
-    function debouncedBulkCatAutocomplete(val) {
-      clearTimeout(bulkCatAutocompleteTimer);
-      const box = document.getElementById('bulkCatAutocomplete');
-      if (!box) return;
-      const clean = (val || '').trim();
-      if (clean.length < 2) {
-        box.classList.add('d-none');
-        box.innerHTML = '';
-        return;
-      }
-      bulkCatAutocompleteTimer = setTimeout(async () => {
-        try {
-          const res = await fetch(`/api/categories?q=${encodeURIComponent(clean)}`);
-          const data = await res.json();
-          const cur = (document.getElementById('bulkAddCatInput')?.value || '').trim();
-          if (cur.length < 2) { box.classList.add('d-none'); return; }
-          const cats = data.categories || [];
-          if (!cats.length) { box.classList.add('d-none'); return; }
-          box.innerHTML = cats.map(c =>
-            `<button type="button" class="list-group-item list-group-item-action py-1 px-2 small" data-cat="${escapeHtml(c)}" onclick="addStagedCategory(this.dataset.cat)">Category:${escapeHtml(c)}</button>`
-          ).join('');
-          box.classList.remove('d-none');
-        } catch (e) {}
-      }, 250);
-    }
-
-    async function fetchBulkCategorySuggestions() {
-      const box = document.getElementById('bulkSuggestedCats');
-      if (!box) return;
-      const chosen = selectedTitles.size
-        ? allItems.filter(it => selectedTitles.has(it.title))
-        : filteredItems.slice(0, 6);
-      if (!chosen.length) return;
-      const qText = chosen.slice(0, 5).map(it => `${it.short_title} ${it.description || ''}`).join(' ').trim();
-      box.innerHTML = '<span class="text-muted"><span class="spinner-border spinner-border-sm me-1"></span>Finding Commons categories...</span>';
-      box.classList.remove('d-none');
-      try {
-        const res = await fetch(`/api/categories/suggest?q=${encodeURIComponent(qText)}`);
-        const data = await res.json();
-        const cats = data.categories || [];
-        if (!cats.length) {
-          box.innerHTML = '<span class="text-muted">No matching categories suggested — type to search above.</span>';
-          return;
-        }
-        box.innerHTML = '<span class="text-muted fw-semibold me-1">Suggested:</span>' + cats.map(c =>
-          `<button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 rounded-pill" data-cat="${escapeHtml(c)}" onclick="addStagedCategory(this.dataset.cat)">+ ${escapeHtml(c)}</button>`
-        ).join('');
-      } catch (e) {
-        box.innerHTML = '<span class="text-danger">Could not reach Wikimedia Commons.</span>';
-      }
-    }
-
-    function _getBulkTargetCategories() {
-      const pending = (document.getElementById('bulkAddCatInput')?.value || '').trim();
-      const addList = [...stagedAddCategories];
-      if (pending) {
-        pending.split(',').map(x => x.replace(/^Category\s*:\s*/i, '').trim()).filter(Boolean).forEach(c => {
-          if (!addList.some(x => x.toLowerCase() === c.toLowerCase())) addList.push(c);
-        });
-      }
-      const remRaw = (document.getElementById('bulkRemoveCatInput')?.value || '').trim();
-      const remList = remRaw ? remRaw.split(',').map(x => x.replace(/^Category\s*:\s*/i, '').trim()).filter(Boolean) : [];
-      return { addList, remList };
-    }
-
-    async function copySelectedVfcList() {
-      const titles = Array.from(selectedTitles);
-      if (!titles.length) {
-        alert('Select 1 or more photos first.');
-        return;
-      }
-      try {
-        await navigator.clipboard.writeText(titles.join('\n'));
-        const btn = document.getElementById('copyVfcListBtn');
-        if (btn) {
-          btn.innerHTML = `<i class="bi bi-check2 me-1"></i>Copied ${titles.length} File(s)!`;
-          setTimeout(() => { btn.innerHTML = '<i class="bi bi-clipboard me-1"></i>Copy VFC / Cat-a-lot List'; }, 2200);
-        }
-      } catch (e) {
-        alert(titles.join('\n'));
-      }
-    }
-
-    async function copySelectedQuickStatements() {
-      const qid = (document.getElementById('bulkDepictsQid')?.value || '').trim().toUpperCase();
-      if (!/^Q[1-9]\d*$/.test(qid)) {
-        alert('Enter a valid Wikidata Q-ID first (e.g. Q184775).');
-        return;
-      }
-      const chosen = allItems.filter(it => selectedTitles.has(it.title) && Number.isFinite(Number(it.pageid)));
-      if (!chosen.length) {
-        alert('Select 1 or more loaded photos with numeric MediaInfo page IDs first.');
-        return;
-      }
-      const lines = chosen.map(it => `M${it.pageid}\tP180\t${qid}`);
-      try {
-        await navigator.clipboard.writeText(lines.join('\n'));
-        const btn = document.getElementById('copyQsBtn');
-        if (btn) {
-          btn.innerHTML = `<i class="bi bi-check2 me-1"></i>Copied ${lines.length} QS!`;
-          setTimeout(() => { btn.innerHTML = '<i class="bi bi-braces me-1"></i>QuickStatements (P180)'; }, 2200);
-        }
-      } catch (e) {
-        alert(lines.join('\n'));
-      }
-    }
-
-    async function runBulkCuratePreview() {
-      const titles = Array.from(selectedTitles).slice(0, 40);
-      if (!titles.length) {
-        alert('Select at least 1 photo first.');
-        return;
-      }
-      const { addList, remList } = _getBulkTargetCategories();
-      if (!addList.length && !remList.length) {
-        alert('Stage or enter at least 1 category to add or remove.');
-        return;
-      }
-      const btn = document.getElementById('curatePreviewBtn');
-      const box = document.getElementById('bulkCurateResults');
-      if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Checking live wikitext...'; }
-      try {
-        const res = await fetch('/api/curate/preview', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ titles, add_categories: addList, remove_categories: remList }),
-        });
-        const data = await res.json();
-        if (!res.ok || !data.success) throw new Error(data.error || 'Preview failed.');
-        const rep = data.report;
-        const missingWarn = (rep.categories_missing || []).length
-          ? `<div class="alert alert-warning py-1 px-2 mb-2"><strong>Red-link warning:</strong> Category page(s) not yet on Commons: ${rep.categories_missing.map(c => `<code>Category:${escapeHtml(c)}</code>`).join(', ')}</div>`
-          : '';
-        const rowsHtml = (rep.items || []).map(it => {
-          const badge = it.action === 'WILL_UPDATE'
-            ? '<span class="badge bg-success">Will Update</span>'
-            : (it.action === 'NO_CHANGE' ? '<span class="badge bg-secondary">Already Categorized</span>' : '<span class="badge bg-danger">Missing</span>');
-          const uncatNote = it.uncat_stripped ? ' <span class="badge bg-info text-dark">-Uncategorized</span>' : '';
-          return `<div class="border-bottom py-1">${badge}${uncatNote} <strong>${escapeHtml(it.title)}</strong></div>`;
-        }).join('');
-        box.innerHTML = `
-          ${missingWarn}
-          <div class="fw-semibold mb-2">Dry-Run Summary: <span class="text-success">${rep.will_update_count} will update</span> &bull; <span class="text-muted">${rep.no_change_count} already set</span></div>
-          ${rowsHtml}
-        `;
-        box.classList.remove('d-none');
-      } catch (err) {
-        alert('Dry-Run Error: ' + err.message);
-      } finally {
-        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-eye me-1"></i>1. Dry-Run Diff Preview'; }
-      }
-    }
-
-    function stopBulkCurate() {
-      curateStopRequested = true;
-    }
-
-    async function runBulkCurateApply() {
-      const titles = Array.from(selectedTitles);
-      if (!titles.length) {
-        alert('Select at least 1 photo first.');
-        return;
-      }
-      const { addList, remList } = _getBulkTargetCategories();
-      if (!addList.length && !remList.length) {
-        alert('Stage or enter at least 1 category to add or remove.');
-        return;
-      }
-      const authMode = document.getElementById('curateAuthMode')?.value || 'botpassword';
-      const oauthToken = (document.getElementById('curateOauthInput')?.value || '').trim();
-      const botUser = (document.getElementById('curateBotUserInput')?.value || '').trim();
-      const botPass = (document.getElementById('curateBotPassInput')?.value || '').trim();
-      if (authMode === 'oauth2' && !oauthToken) {
-        alert('Enter your OAuth 2.0 Bearer token first.');
-        return;
-      }
-      if (authMode === 'botpassword' && (!botUser || !botPass)) {
-        alert('Enter your BotPassword username (User@BotName) and password first.');
-        return;
-      }
-      if (!confirm(`Apply live category update (+${addList.length} / -${remList.length}) to ${titles.length} Wikimedia Commons file(s) with assert=user and 2s pacing?`)) {
-        return;
-      }
-
-      const applyBtn = document.getElementById('curateApplyBtn');
-      const stopBtn = document.getElementById('curateStopBtn');
-      const box = document.getElementById('bulkCurateResults');
-      curateStopRequested = false;
-      if (applyBtn) applyBtn.disabled = true;
-      if (stopBtn) stopBtn.classList.remove('d-none');
-      box.classList.remove('d-none');
-      box.innerHTML = '<div class="text-muted"><span class="spinner-border spinner-border-sm me-1"></span>Applying category updates safely 1-by-1...</div>';
-
-      let totalEdited = 0, totalSkipped = 0, totalErr = 0;
-      const logLines = [];
-      try {
-        for (let i = 0; i < titles.length; i += 10) {
-          if (curateStopRequested) {
-            logLines.push('<div class="text-danger fw-semibold">Stopped safely by user.</div>');
-            break;
-          }
-          const batch = titles.slice(i, i + 10);
-          const res = await fetch('/api/curate/apply', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              titles: batch,
-              add_categories: addList,
-              remove_categories: remList,
-              auth_mode: authMode,
-              oauth_token: oauthToken,
-              bot_username: botUser,
-              bot_password: botPass,
-            }),
-          });
-          const data = await res.json();
-          if (!res.ok || !data.success) {
-            logLines.push(`<div class="text-danger fw-semibold">${escapeHtml(data.error || 'Batch failed')}</div>`);
-            totalErr += batch.length;
-            break;
-          }
-          totalEdited += data.edited_count || 0;
-          totalSkipped += data.skipped_count || 0;
-          totalErr += data.error_count || 0;
-
-          for (const entry of (data.items || [])) {
-            if (entry.status === 'EDITED') {
-              logLines.push(`<div><i class="bi bi-check-circle-fill text-success me-1"></i><a href="${safeHref(entry.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(entry.title)}</a></div>`);
-              const localItem = allItems.find(x => x.title === entry.title);
-              if (localItem) {
-                (entry.added || []).forEach(c => {
-                  if (!localItem.categories.some(x => x.toLowerCase() === c.toLowerCase())) localItem.categories.push(c);
-                  if (!localItem.topic_categories.some(x => x.toLowerCase() === c.toLowerCase())) localItem.topic_categories.push(c);
-                });
-                (entry.removed || []).forEach(c => {
-                  localItem.categories = localItem.categories.filter(x => x.toLowerCase() !== c.toLowerCase());
-                  localItem.topic_categories = localItem.topic_categories.filter(x => x.toLowerCase() !== c.toLowerCase());
-                });
-              }
-            } else if (entry.status && entry.status.startsWith('SKIPPED')) {
-              logLines.push(`<div class="text-muted"><i class="bi bi-skip-forward me-1"></i>${escapeHtml(entry.title)} (already set)</div>`);
-            } else {
-              logLines.push(`<div class="text-danger"><i class="bi bi-x-circle me-1"></i>${escapeHtml(entry.title)}: ${escapeHtml(entry.error || entry.status)}</div>`);
-            }
-          }
-          box.innerHTML = `<div class="fw-semibold mb-1">Progress: ${totalEdited} edited &bull; ${totalSkipped} skipped &bull; ${totalErr} errors</div>${logLines.join('')}`;
-          if (data.halted_reason) {
-            logLines.push(`<div class="alert alert-danger py-1 px-2 mt-1">${escapeHtml(data.halted_reason)}</div>`);
-            break;
-          }
-        }
-        rebuildAnalyticsState();
-        applyFiltersAndRender(false);
-      } finally {
-        if (applyBtn) applyBtn.disabled = false;
-        if (stopBtn) stopBtn.classList.add('d-none');
       }
     }
 
@@ -2572,7 +2238,7 @@
 
     function exportCsv() {
       if (!filteredItems.length) return;
-      const header = ['Filename', 'Upload Date', 'EXIF Date', 'Width', 'Height', 'Size Bytes', 'Topic Categories', 'Views 24m', 'Wiki Uses', 'Description', 'Commons URL'];
+      const header = ['Filename', 'Upload Date', 'EXIF Date', 'Width', 'Height', 'Size Bytes', 'License', 'Camera', 'Latitude', 'Longitude', 'Topic Categories', 'Views 24m', 'Wiki Uses', 'Description', 'Commons URL'];
       const rows = [header.map(_csvCell).join(',')];
       filteredItems.forEach(it => {
         rows.push([
@@ -2582,6 +2248,10 @@
           it.width,
           it.height,
           it.size,
+          it.license || '',
+          it.camera || '',
+          it.latitude ?? '',
+          it.longitude ?? '',
           (it.topic_categories || it.categories || []).join('; '),
           it.views_24m ?? '',
           it.usage_count ?? '',
@@ -2617,6 +2287,9 @@
     async function copyUserpageWikitext() {
       if (!currentUser) return;
       const topTopics = cachedTopicCounts.slice(0, 6).map(([c, n]) => `[[:Category:${c}|${c}]] (${n})`).join(', ') || '—';
+      const topLic = cachedLicenseCounts.slice(0, 3).map(([l, n]) => `${l} (${n})`).join(', ') || '—';
+      const topCam = cachedCameraCounts.slice(0, 3).map(([c, n]) => `${c} (${n})`).join(', ') || '—';
+      const gpsCount = allItems.filter(it => it.has_gps).length;
       const totalContribs = currentUser.total_contributions ?? currentUser.editcount ?? 0;
       const lines = [
         `== CommonsFolio Contributor Summary — [[User:${currentUser.username}|${currentUser.username}]] ==`,
@@ -2629,11 +2302,15 @@
         `|-`,
         `! Live / Created Files || ${allItems.length} live (${currentUser.total_files_created ?? allItems.length} created, ${currentUser.deleted_files ?? 0} deleted)`,
         `|-`,
-        `! Commons / Global Edits || ${totalContribs} Commons / ${currentUser.global_editcount ?? '—'} Global`,
+        `! Commons / Global Edits || ${totalContribs} Commons / ${currentUser.global_editcount ?? '—'} Global (${currentUser.active_wikis_count || 1} active wikis)`,
         `|-`,
         `! Highest Upload Streak || ${cachedStreakStats.longest} days (${cachedStreakStats.longestRange || '—'})`,
         `|-`,
         `! Peak Upload Day || ${cachedStreakStats.bestDay ? cachedStreakStats.bestDay.count + ' files on ' + cachedStreakStats.bestDay.date : '—'}`,
+        `|-`,
+        `! GPS Geotagged || ${gpsCount} / ${allItems.length}`,
+        `|-`,
+        `! Licenses & Cameras || ${topLic} • ${topCam}`,
         `|-`,
         `! Top Topics || ${topTopics}`,
         '|}',

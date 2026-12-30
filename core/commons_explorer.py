@@ -108,6 +108,55 @@ def _parse_assessments(raw_assessments: str) -> List[str]:
     return out
 
 
+def _extract_camera_and_campaigns(all_cats: List[str], raw_license: str = "") -> Dict[str, Any]:
+    """Extracts camera gear, upload tool, Wiki Loves campaigns, and fallback license from Commons categories."""
+    camera = ""
+    upload_tool = ""
+    campaigns: List[str] = []
+    seen_camp = set()
+    inferred_license = (raw_license or "").strip()
+
+    for cat in all_cats:
+        low = cat.lower().strip()
+        if not camera and low.startswith("taken with "):
+            camera = cat[11:].strip()
+        elif not upload_tool and low.startswith("uploaded with "):
+            upload_tool = cat[14:].strip()
+        elif not upload_tool and "commons event uploader" in low:
+            upload_tool = "Commons Event Uploader"
+        elif "wiki loves " in low or "wiki science competition" in low or "wikisource loves" in low:
+            camp_name = re.sub(r"\s+in\s+[A-Z].*$", "", cat).strip()
+            if camp_name and camp_name.lower() not in seen_camp:
+                seen_camp.add(camp_name.lower())
+                campaigns.append(camp_name)
+        elif not inferred_license:
+            if low.startswith("cc-by-sa-"):
+                inferred_license = "CC BY-SA " + cat[9:].strip()
+            elif low.startswith("cc-by-"):
+                inferred_license = "CC BY " + cat[6:].strip()
+            elif low in ("cc-zero", "cc0"):
+                inferred_license = "CC0 1.0"
+
+    return {
+        "camera": camera,
+        "upload_tool": upload_tool,
+        "campaigns": campaigns,
+        "license": inferred_license,
+    }
+
+
+def _parse_float_coord(raw_val: Any, min_v: float, max_v: float) -> Optional[float]:
+    if raw_val is None or raw_val == "":
+        return None
+    try:
+        num = round(float(str(raw_val).strip()), 6)
+        if min_v <= num <= max_v:
+            return num
+    except (TypeError, ValueError):
+        return None
+    return None
+
+
 def _mime_short(mime: str) -> str:
     m = (mime or "").lower()
     if "jpeg" in m or "jpg" in m:
@@ -213,12 +262,18 @@ class CommonsUserExplorer:
         canon = u.get("name") or username
         encoded_user = urllib.parse.quote(canon, safe="")
 
-        # Enrich concurrently with global edits + XTools deleted/live/log stats (non-fatal if unavailable)
+        # Enrich concurrently with global edits/wikis + XTools deleted/live/log stats (non-fatal if unavailable)
         with ThreadPoolExecutor(max_workers=4) as pool:
             f_global = pool.submit(
                 self._optional_get_json,
                 self.api_url,
-                {"action": "query", "meta": "globaluserinfo", "guiuser": canon, "guiprop": "editcount", "format": "json"},
+                {
+                    "action": "query",
+                    "meta": "globaluserinfo",
+                    "guiuser": canon,
+                    "guiprop": "editcount|groups|merged",
+                    "format": "json",
+                },
                 6,
             )
             f_simple = pool.submit(
@@ -250,6 +305,18 @@ class CommonsUserExplorer:
         global_info = (global_res or {}).get("query", {}).get("globaluserinfo") or {}
         global_edits = global_info.get("editcount")
         home_wiki = global_info.get("home") or ""
+        merged_accounts = global_info.get("merged") or []
+        active_wikis = [
+            {
+                "wiki": m.get("wiki", ""),
+                "url": m.get("url", ""),
+                "editcount": int(m.get("editcount") or 0),
+            }
+            for m in merged_accounts
+            if isinstance(m, dict) and int(m.get("editcount") or 0) > 0 and m.get("wiki")
+        ]
+        active_wikis.sort(key=lambda w: w["editcount"], reverse=True)
+        registered_wikis_count = len(merged_accounts) if isinstance(merged_accounts, list) else 0
 
         live_edits = (simple_res or {}).get("live_edit_count")
         deleted_edits = (simple_res or {}).get("deleted_edit_count")
@@ -271,6 +338,7 @@ class CommonsUserExplorer:
         upload_logs = log_counts.get("upload-upload")
         overwrite_logs = log_counts.get("upload-overwrite")
         thanks_received = log_counts.get("thanks-thank")
+        move_logs = log_counts.get("move-move")
 
         return {
             "username": canon,
@@ -280,11 +348,15 @@ class CommonsUserExplorer:
             "deleted_edits": deleted_edits,
             "global_editcount": global_edits,
             "home_wiki": home_wiki,
+            "active_wikis_count": len(active_wikis),
+            "registered_wikis_count": registered_wikis_count,
+            "top_wikis": active_wikis[:8],
             "total_files_created": total_files_created,
             "deleted_files": deleted_files,
             "live_files_estimate": live_files_est,
             "upload_logs": upload_logs,
             "overwrite_logs": overwrite_logs,
+            "move_logs": move_logs,
             "thanks_received": thanks_received,
             "registration": reg_date,
             "tenure_text": _format_tenure(reg_date),
@@ -304,7 +376,7 @@ class CommonsUserExplorer:
                     "titles": "|".join(titles_chunk),
                     "prop": "imageinfo",
                     "iiprop": "url|extmetadata",
-                    "iiextmetadatafilter": "ImageDescription|Categories|DateTimeOriginal|Assessments",
+                    "iiextmetadatafilter": "ImageDescription|Categories|DateTimeOriginal|Assessments|LicenseShortName|GPSLatitude|GPSLongitude",
                     "iiurlwidth": thumb_width,
                     "format": "json",
                 },
@@ -385,6 +457,10 @@ class CommonsUserExplorer:
             desc_clean = _clean_html_text(desc_raw)
             date_orig = _clean_html_text((ext.get("DateTimeOriginal") or {}).get("value") or "")
             assessments = _parse_assessments((ext.get("Assessments") or {}).get("value") or "")
+            raw_lic = _clean_html_text((ext.get("LicenseShortName") or {}).get("value") or "")
+            parsed_extra = _extract_camera_and_campaigns(all_cats, raw_lic)
+            lat = _parse_float_coord((ext.get("GPSLatitude") or {}).get("value"), -90.0, 90.0)
+            lon = _parse_float_coord((ext.get("GPSLongitude") or {}).get("value"), -180.0, 180.0)
 
             ts = img.get("timestamp") or ""
             width = int(img.get("width") or 0)
@@ -401,6 +477,13 @@ class CommonsUserExplorer:
                 "categories": all_cats,
                 "topic_categories": topic_cats,
                 "assessments": assessments,
+                "license": parsed_extra["license"],
+                "camera": parsed_extra["camera"],
+                "upload_tool": parsed_extra["upload_tool"],
+                "campaigns": parsed_extra["campaigns"],
+                "latitude": lat,
+                "longitude": lon,
+                "has_gps": lat is not None and lon is not None,
                 "timestamp": ts,
                 "upload_date": ts[:10],
                 "upload_year": ts[:4] if len(ts) >= 4 and ts[:4].isdigit() else "",

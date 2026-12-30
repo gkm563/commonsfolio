@@ -15,13 +15,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from core.analytics import summarize_portfolio
 from core.commons_explorer import CommonsFolioClient
-from core.curation import (
-    CurationSafetyError,
-    apply_category_batch_to_commons,
-    preview_bulk_category_edits,
-    search_commons_categories,
-    suggest_categories_for_text,
-)
 
 logger = logging.getLogger(__name__)
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -140,22 +133,6 @@ def _handle_api_get(path: str, query: Dict[str, list]) -> tuple:
             logger.exception("Error fetching user summary: %s", exc)
             return 502, {"success": False, "error": "Could not compute portfolio summary."}
 
-    if clean_path in ("/api/categories", "/api/categories.py"):
-        q = (query.get("q") or [""])[0]
-        try:
-            return 200, {"success": True, "categories": search_commons_categories(q)}
-        except Exception as exc:
-            logger.exception("Category autocomplete failed: %s", exc)
-            return 502, {"success": False, "categories": [], "error": "Could not search Wikimedia Commons categories."}
-
-    if clean_path in ("/api/categories/suggest", "/api/categories/suggest.py"):
-        q = (query.get("q") or [""])[0]
-        try:
-            return 200, {"success": True, "categories": suggest_categories_for_text(q)}
-        except Exception as exc:
-            logger.exception("Category suggestion failed: %s", exc)
-            return 502, {"success": False, "categories": [], "error": "Could not suggest categories."}
-
     return 404, {"success": False, "error": "Not Found"}
 
 
@@ -166,10 +143,6 @@ def _handle_api_post(path: str, raw_body: bytes) -> tuple:
         "/api/global-usage.py",
         "/api/impact-stats",
         "/api/impact-stats.py",
-        "/api/curate/preview",
-        "/api/curate/preview.py",
-        "/api/curate/apply",
-        "/api/curate/apply.py",
     )
     if clean_path not in allowed_post:
         return 404, {"success": False, "error": "Not Found"}
@@ -181,40 +154,6 @@ def _handle_api_post(path: str, raw_body: bytes) -> tuple:
 
     if not isinstance(payload, dict):
         return 400, {"success": False, "error": "Invalid JSON payload."}
-
-    if clean_path in ("/api/curate/preview", "/api/curate/preview.py"):
-        try:
-            report = preview_bulk_category_edits(
-                raw_titles=payload.get("titles") or [],
-                add_categories=payload.get("add_categories") or [],
-                remove_categories=payload.get("remove_categories") or [],
-            )
-            return 200, {"success": True, "report": report}
-        except ValueError as exc:
-            return 400, {"success": False, "error": str(exc)}
-        except Exception as exc:
-            logger.exception("Bulk curation preview failed: %s", exc)
-            return 502, {"success": False, "error": "Could not preview Commons wikitext changes."}
-
-    if clean_path in ("/api/curate/apply", "/api/curate/apply.py"):
-        try:
-            res = apply_category_batch_to_commons(
-                raw_titles=payload.get("titles") or [],
-                add_categories=payload.get("add_categories") or [],
-                remove_categories=payload.get("remove_categories") or [],
-                auth_mode=payload.get("auth_mode") or "oauth2",
-                oauth_token=payload.get("oauth_token") or "",
-                bot_username=payload.get("bot_username") or "",
-                bot_password=payload.get("bot_password") or "",
-            )
-            return 200, {"success": True, **res}
-        except CurationSafetyError as exc:
-            return 403, {"success": False, "error": str(exc)}
-        except ValueError as exc:
-            return 400, {"success": False, "error": str(exc)}
-        except Exception as exc:
-            logger.exception("Bulk curation apply failed: %s", exc)
-            return 502, {"success": False, "error": "Could not update Wikimedia Commons file pages."}
 
     if clean_path in ("/api/impact-stats", "/api/impact-stats.py"):
         items = payload.get("items")

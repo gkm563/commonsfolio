@@ -56,7 +56,19 @@ class TestCommonsFolio(unittest.TestCase):
             elif "log_counts" in url:
                 r.json.return_value = {"log_counts": {"upload-upload": 1896, "upload-overwrite": 1, "thanks-thank": 5}}
             elif params and params.get("meta") == "globaluserinfo":
-                r.json.return_value = {"query": {"globaluserinfo": {"editcount": 4459, "home": "metawiki"}}}
+                r.json.return_value = {
+                    "query": {
+                        "globaluserinfo": {
+                            "editcount": 4459,
+                            "home": "metawiki",
+                            "merged": [
+                                {"wiki": "commonswiki", "url": "https://commons.wikimedia.org", "editcount": 3678},
+                                {"wiki": "metawiki", "url": "https://meta.wikimedia.org", "editcount": 410},
+                                {"wiki": "enwiki", "url": "https://en.wikipedia.org", "editcount": 0},
+                            ],
+                        }
+                    }
+                }
             else:
                 r.json.return_value = {
                     "query": {
@@ -84,6 +96,8 @@ class TestCommonsFolio(unittest.TestCase):
         self.assertEqual(info["deleted_files"], 24)
         self.assertEqual(info["live_files_estimate"], 1872)
         self.assertEqual(info["thanks_received"], 5)
+        self.assertEqual(info["active_wikis_count"], 2)
+        self.assertEqual(info["top_wikis"][0]["wiki"], "commonswiki")
         self.assertTrue(len(info["tenure_text"]) > 0)
 
     def test_fetch_user_info_handles_xtools_outage_gracefully(self):
@@ -152,9 +166,12 @@ class TestCommonsFolio(unittest.TestCase):
                                 "thumburl": "https://thumb.wikimedia.org/example.jpg",
                                 "extmetadata": {
                                     "ImageDescription": {"value": "<p>Keynote at <b>IIT BHU</b></p>"},
-                                    "Categories": {"value": "Self-published work|CC-Zero|IIT BHU|Hacktoberfest 2026"},
+                                    "Categories": {"value": "Self-published work|CC-Zero|Taken with Canon EOS 600D|Wiki Loves Monuments in India|IIT BHU|Hacktoberfest 2026"},
                                     "DateTimeOriginal": {"value": "2026-12-19 09:30:00"},
                                     "Assessments": {"value": "quality"},
+                                    "LicenseShortName": {"value": "CC BY-SA 4.0"},
+                                    "GPSLatitude": {"value": "25.2677"},
+                                    "GPSLongitude": {"value": "82.9913"},
                                 },
                             }
                         ],
@@ -188,6 +205,11 @@ class TestCommonsFolio(unittest.TestCase):
         self.assertNotIn("CC-Zero", item["topic_categories"])
         self.assertIn("Self-published work", item["categories"])
         self.assertEqual(item["assessments"], ["quality"])
+        self.assertEqual(item["license"], "CC BY-SA 4.0")
+        self.assertEqual(item["camera"], "Canon EOS 600D")
+        self.assertIn("Wiki Loves Monuments", item["campaigns"])
+        self.assertTrue(item["has_gps"])
+        self.assertEqual(item["latitude"], 25.2677)
 
     def test_fetch_impact_stats_combines_globalusage_and_mediarequests(self):
         client = CommonsFolioClient()
@@ -261,12 +283,12 @@ class TestCommonsFolio(unittest.TestCase):
             "function copyShareLink(",
             "function copyFileTitle(",
             "function renderActiveFiltersBar(",
-            "function toggleBulkCurateDrawer(",
-            "function selectUncategorizedItems(",
-            "function runBulkCuratePreview(",
-            "function copySelectedQuickStatements(",
-            'id="bulkCurateDrawer"',
-            'id="bulkCurateToggleBtn"',
+            'id="licenseBreakdownList"',
+            'id="cameraBreakdownList"',
+            'id="campaignToolBreakdownList"',
+            'id="modalCopyEmbedBtn"',
+            'value="gps"',
+            'value="campaigns"',
             'value="unused_hires"',
             "function exportPdf(",
             "function toggleMonthFilter(",
